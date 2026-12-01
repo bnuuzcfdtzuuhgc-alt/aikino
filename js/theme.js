@@ -1,10 +1,10 @@
-// Тема сайта: светлая по умолчанию, выбор посетителя запоминается.
+// Тема сайта: тёмная по умолчанию, выбор посетителя запоминается.
 // Подключается в <head> без defer, чтобы страница сразу рисовалась в нужной теме.
 (() => {
   const KEY = 'aic-theme', root = document.documentElement;
-  const COLORS = { light: '#ffffff', dark: '#111111' };
-  let theme = 'light';
-  try { if (localStorage.getItem(KEY) === 'dark') theme = 'dark'; } catch { /* не критично */ }
+  const COLORS = { light: '#F4F5F1', dark: '#0F110F' };
+  let theme = 'dark';
+  try { if (localStorage.getItem(KEY) === 'light') theme = 'light'; } catch { /* не критично */ }
   const paint = () => {
     root.dataset.theme = theme;
     const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', COLORS[theme]);

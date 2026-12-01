@@ -1269,3 +1269,7 @@ main>#stop,main>#sites{padding-block:var(--sec)}
 .tgbar .rec,.tgbar .go{font-family:var(--font-body);letter-spacing:0;text-transform:none}
 .tgbar .rec{font-size:var(--fs-sm);color:var(--dim)}
 .tgbar .go{font-size:var(--fs-sm);font-weight:600}
+
+/* r54 · тёмная тема по умолчанию. Надпись на главном: часть букв, что лежит на зелёном экране, — тёмная */
+#mh-wm{display:inline-block;line-height:inherit}
+:root[data-theme="dark"] #mh-wm{background:linear-gradient(180deg,#101210 0,#101210 .4em,var(--ink) .4em);-webkit-background-clip:text;background-clip:text;color:transparent}
