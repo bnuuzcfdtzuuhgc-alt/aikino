@@ -256,6 +256,35 @@
     } catch (e) { st.className = 'status err'; st.textContent = 'Не получилось: ' + e.message; }
     finally { btn.disabled = false; }
   });
+  // тизер для первого экрана телефона (лёгкое вертикальное видео)
+  const TZ_V = 'reel/teaser.mp4', TZ_P = 'reel/teaser.webp';
+  async function tzCheck() {
+    const box = $('#t-cur');
+    try {
+      const h = await fetch(pub(TZ_V), { method: 'HEAD', cache: 'no-store' });
+      box.innerHTML = h.ok ? `<video class="reel-preview" controls muted playsinline preload="metadata" src="${esc(pub(TZ_V))}?v=${Date.now()}" style="max-width:240px"></video>` : '<p class="empty">Тизер не загружен.</p>';
+    } catch { box.innerHTML = ''; }
+  }
+  $('#tab-reel').addEventListener('click', tzCheck);
+  $('#tf').addEventListener('submit', async ev => {
+    ev.preventDefault(); const st = $('#t-status'), btn = $('#t-btn'), f = $('#t-file').files[0]; st.className = 'status';
+    if (!f) { st.className = 'status err'; st.textContent = 'Выберите видео mp4.'; return; }
+    if (f.size > 4 * 1024 * 1024) { st.className = 'status err'; st.textContent = 'Файл больше 4 МБ. Сократите до 5–8 секунд и сожмите (например, в HandBrake или CapCut, 720×1280).'; return; }
+    btn.disabled = true;
+    try {
+      st.textContent = 'Читаем видео…'; const info = await videoInfo(f);
+      st.textContent = 'Загружаем тизер…'; await upload(TZ_V, f, true);
+      if (info.frame) { st.textContent = 'Загружаем обложку…'; await upload(TZ_P, info.frame, true); }
+      $('#tf').reset(); st.textContent = 'Готово: тизер на телефоне (обновится в течение нескольких минут).'; await tzCheck();
+    } catch (e) { st.className = 'status err'; st.textContent = 'Не получилось: ' + e.message; }
+    finally { btn.disabled = false; }
+  });
+  $('#t-del').onclick = async () => {
+    const st = $('#t-status'); st.className = 'status';
+    if (!confirm('Убрать тизер с телефона?')) return;
+    try { await removeFiles([TZ_V, TZ_P]); st.textContent = 'Тизер убран.'; await tzCheck(); }
+    catch (e) { st.className = 'status err'; st.textContent = e.message; }
+  };
   $('#r-del').onclick = async () => {
     const st = $('#r-status'); st.className = 'status';
     if (!confirm('Убрать шоурил с сайта?')) return;

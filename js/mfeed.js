@@ -15,22 +15,44 @@
   const thumb = w => w.type === 'video' ? w.poster : w.type === 'carousel' ? w.slides[0] : w.src;
   const tgLink = a => { if (TG) { a.href = TG; a.target = '_blank'; a.rel = 'noopener'; } };
 
+  // ---------- логотип-надпись: «О» в слове КОНТЕНТ — красная кнопка play ----------
+  const PLAY = '<svg class="mh-o" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12"/><path d="M9.6 7.4l7.4 4.6-7.4 4.6z"/></svg>';
+  function wordmark() {
+    const el = $('#mh-wm'), txt = String(t('hero.wm'));
+    const sp = txt.indexOf(' '), k = txt.slice(sp + 1).search(/[ОOо]/);
+    if (sp < 0 || k < 0) { el.textContent = txt; return; }
+    const at = sp + 1 + k;
+    el.innerHTML = `${esc(txt.slice(0, at))}${PLAY}${esc(txt.slice(at + 1))}`;
+  }
+
+  // медленный интернет или экономия трафика: на первом экране только обложка
+  const slow = () => { const c = navigator.connection; return !!(c && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || ''))); };
+  const SB = (C.SUPABASE_URL || '').replace(/\/$/, '');
+  let teaser = null; // { src, poster } из админки → reel/teaser.mp4
+
   // ---------- главный экран ----------
   function hero() {
     const media = $('#mh-media'), wall = $('#mh-wall'), now = $('#mh-now');
     $('#mh-n').textContent = data.length ? data.length : '';
     const reelSrc = C.REEL && C.REEL.src;
     const vid = data.find(w => w.type === 'video' && w.src);
-    const old = media.querySelector('video'); if (old) old.remove();
-    if (reelSrc || vid) {
-      const v = document.createElement('video');
-      v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = !reduce;
-      v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.preload = 'metadata';
-      v.src = reelSrc || vid.src;
-      const poster = reelSrc ? C.REEL.poster : vid.poster; if (poster) v.poster = poster;
-      v.setAttribute('aria-hidden', 'true');
-      media.prepend(v); wall.hidden = true;
-      if (vid && !reelSrc) {
+    media.querySelectorAll(':scope > video, :scope > img').forEach(x => x.remove());
+    const pick = teaser || (reelSrc ? { src: reelSrc, poster: C.REEL.poster } : vid ? { src: vid.src, poster: vid.poster } : null);
+    if (pick) {
+      wall.hidden = true;
+      if (slow() || reduce) {
+        // без автоплея: только кадр-обложка, видео откроется по тапу на плашку
+        if (pick.poster) { const im = new Image(); im.src = pick.poster; im.alt = ''; im.decoding = 'async'; im.fetchPriority = 'high'; media.prepend(im); }
+      } else {
+        const v = document.createElement('video');
+        v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true;
+        v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.preload = 'auto';
+        if (pick.poster) v.poster = pick.poster;
+        v.src = pick.src; v.setAttribute('aria-hidden', 'true');
+        media.prepend(v);
+      }
+      now.hidden = true;
+      if (vid && !teaser && !reelSrc) {
         now.hidden = false;
         $('#mh-now-t').textContent = `${vid.title} · ${t('type.video')}`;
         now.onclick = () => window.AIC && AIC.open(vid.i);
@@ -88,6 +110,7 @@
     return `<article class="mwi" style="--r:${r.toFixed(4)}">
       <div class="mwi-m" role="button" tabindex="0" data-i="${w.i}" aria-label="${esc(t('works.open', w.title, t('type.' + w.type)))}">${mediaHTML(w)}</div>
       <p class="mwi-cap"><span class="mwi-n">${String(n).padStart(2, '0')}</span><b>${esc(w.title)}</b><span class="mwi-t">${esc(t('type.' + w.type))}</span></p>
+      ${w.res ? `<p class="mwi-res">${esc(w.res)}</p>` : ''}
     </article>`;
   }
 
@@ -113,7 +136,20 @@
     if (rest > 0) more.textContent = t('m.more', Math.min(rest, PAGE));
   }
 
-  function render() { hero(); filters(); list(); }
+  function render() { wordmark(); hero(); filters(); list(); }
+
+  // тизер из админки: если загружен, заменяет видео на первом экране телефона
+  async function findTeaser() {
+    if (!SB || !mq.matches) return;
+    const base = `${SB}/storage/v1/object/public/portfolio/reel/`, v = Math.floor(Date.now() / 300000);
+    try {
+      const h = await fetch(base + 'teaser.mp4', { method: 'HEAD' });
+      if (!h.ok) return;
+      teaser = { src: base + 'teaser.mp4?v=' + v, poster: '' };
+      try { const p = await fetch(base + 'teaser.webp', { method: 'HEAD' }); if (p.ok) teaser.poster = base + 'teaser.webp?v=' + v; } catch { /* без обложки */ }
+      hero();
+    } catch { /* остаётся видео из работ */ }
+  }
 
   // ---------- события ----------
   $('#mw-f').addEventListener('click', e => {
@@ -158,7 +194,8 @@
   // ник Telegram в финале
   try { const u = new URL(TG); $('#me-handle').textContent = '@' + u.pathname.replace(/^\/+|\/+$/g, ''); } catch { /* нет ссылки */ }
 
-  const start = () => { data = window.AIC && AIC.raw ? AIC.raw() : []; render(); };
+  const start = () => { data = window.AIC && AIC.raw ? AIC.raw() : []; render(); findTeaser(); };
+  wordmark();
   if (window.AIC && window.AIC.raw) start(); else document.addEventListener('aic:ready', start, { once: true });
-  if (window.I18N) I18N.onChange(() => { if (data.length) { data = AIC.raw(); render(); } });
+  if (window.I18N) I18N.onChange(() => { wordmark(); if (window.AIC && AIC.raw) { data = AIC.raw(); hero(); filters(); list(); } });
 })();

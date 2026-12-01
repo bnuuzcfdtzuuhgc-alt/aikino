@@ -881,7 +881,7 @@ a,button,[role="button"],input,label{-webkit-tap-highlight-color:transparent;tou
   /* ---------- главный экран ---------- */
   .mh{display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
   .mh-media{position:relative;flex:1 1 auto;min-height:50vh;min-height:50svh;overflow:hidden;background:var(--paper-2)}
-  .mh-media>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .mh-media>video,.mh-media>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .mh-media::after{content:"";position:absolute;inset:auto 0 0;height:30%;background:linear-gradient(transparent,rgba(0,0,0,.28));pointer-events:none}
   .mh-wall{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 6px}
   .mh-col{overflow:hidden}
@@ -932,10 +932,10 @@ a,button,[role="button"],input,label{-webkit-tap-highlight-color:transparent;tou
   .mwi-n{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
   .mwi-cap b{font-size:1.14rem;font-weight:600;letter-spacing:-.02em;line-height:1.25;overflow-wrap:anywhere}
   .mwi-t{font-size:.84rem;color:var(--muted)}
-  .mwc{margin:0 var(--gutter);padding:30px 22px 22px;border-radius:22px;background:var(--red);color:var(--on-red)}
+  .mwc{margin:0 var(--gutter);padding:30px 22px 22px;border-radius:22px;background:var(--ink);color:var(--paper)}
   .mwc-t{font-family:var(--font-display);font-weight:800;font-size:2rem;line-height:1;letter-spacing:-.045em}
   .mwc-s{margin:10px 0 22px;font-size:1rem;line-height:1.42;opacity:.92}
-  .mwc .mbtn{color:#111;background:#fff}
+  .mwc .mbtn{color:var(--ink);background:var(--paper)}
   .mw-moreb{width:calc(100% - 2 * var(--gutter));margin:36px var(--gutter) 0}
 
   /* ---------- как работаем ---------- */
@@ -959,3 +959,47 @@ a,button,[role="button"],input,label{-webkit-tap-highlight-color:transparent;tou
 @media (max-width:359px){
   .mwi-cap{grid-template-columns:minmax(0,1fr) auto}.mwi-n{display:none}
 }
+
+/* ======================================================================
+   r49 · Телефон: своё лицо. Логотип с красной «О»-кнопкой play,
+   тихая шапка без «пилюли», игра в стиле ленты, строка результата.
+   ====================================================================== */
+.m-logo{display:none}
+@media (max-width:767px){
+  /* шапка: полоса на всю ширину, слева логотип, справа язык и меню */
+  .hdr{padding:0}
+  .hdr-pill{min-height:calc(56px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) max(10px,env(safe-area-inset-right,0px)) 0 max(var(--gutter),env(safe-area-inset-left,0px));border:0;border-bottom:1px solid transparent;border-radius:0;transition:border-color .3s}
+  html.scrolled .hdr-pill{border-bottom-color:var(--line)}
+  .hdr-prog{display:none}
+  .m-logo{order:0;display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-right:auto;color:var(--ink);text-decoration:none;font-family:var(--font-display);font-weight:800;font-size:1.02rem;letter-spacing:-.02em}
+  .m-mark{width:20px;height:20px}
+  .m-mark circle,.mh-o circle{fill:var(--red)}
+  .m-mark path,.mh-o path{fill:#fff}
+  .hdr-pill .theme-btn{display:none}
+  .hdr-pill .lang{order:1}
+  .hdr-pill .menu-btn{order:2;margin:0 0 0 4px;padding:0 12px;width:48px;justify-content:center}
+  .hdr-pill .menu-l{display:none}
+  html:not(.hdr-hide) .mw-f{top:calc(env(safe-area-inset-top,0px) + 56px)}
+  .mh-media{margin-top:calc(56px + env(safe-area-inset-top,0px))}
+
+  /* надпись на главном: «О» — красная кнопка play */
+  .mh-h{font-size:clamp(2.4rem,14.8vw,5.6rem)}
+  .mh-o{display:inline-block;width:.74em;height:.74em;margin:0 .02em 0 .03em;vertical-align:-.005em}
+  @media (prefers-reduced-motion:no-preference){
+    .mh-o{animation:mho 3.2s var(--ease) 1.2s infinite}
+    @keyframes mho{0%,70%,100%{transform:none}78%{transform:scale(.9)}86%{transform:scale(1.04)}}
+  }
+
+  /* строка результата под работой (поле «Результат» в админке) */
+  .mwi-res{margin:6px 0 0;padding:0 max(var(--gutter),env(safe-area-inset-right,0px)) 0 calc(max(var(--gutter),env(safe-area-inset-left,0px)) + 2.1em);font-size:.95rem;line-height:1.4;color:var(--muted)}
+  .mwi-res::before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--red);vertical-align:.1em}
+
+  /* игра и сайты: плоские листы, как остальная лента, без тени и скругления */
+  main>#stop,main>#sites{margin-top:0;border-radius:0;border-top:0;box-shadow:none;padding-block:72px}
+  main>#stop{background:var(--paper)}
+  main>#stop h2{font-size:clamp(2.6rem,13vw,3.8rem);line-height:.92}
+  .stop-stats dt{font-family:var(--font-body);font-size:.84rem;font-weight:500;letter-spacing:0;text-transform:none}
+  .ftr{margin-top:0;border-radius:0;box-shadow:none}
+  .menu .menu-cta{border-radius:999px;justify-content:center}
+}
+@media (max-width:359px){.m-logo span{font-size:.94rem}.mwi-res{padding-left:var(--gutter)}}

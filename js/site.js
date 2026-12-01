@@ -361,7 +361,7 @@
   // для баннера при уходе: работы с настоящими превью и открытие просмотра
   window.AIC = { works: () => WORKS.map((w, i) => ({ i, src: thumbSrc(w), title: wt(w), rn: rn(w), type: w.type })).filter(x => x.src), open: i => open(i, null),
     // для мобильной ленты (mfeed.js): полные данные работ
-    raw: () => WORKS.map((w, i) => ({ i, type: w.type, title: wt(w), src: w.src, poster: w.poster, slides: w.slidesSrc || [], rn: rn(w), alt: w.alt || '', ph: w.id })) };
+    raw: () => WORKS.map((w, i) => ({ i, type: w.type, title: wt(w), src: w.src, poster: w.poster, slides: w.slidesSrc || [], rn: rn(w), alt: w.alt || '', ph: w.id, res: ((csOf(w) || {}).result || '').trim() })) };
   document.dispatchEvent(new Event('aic:ready'));
   let openT = 0;
   function open(i, btn) {

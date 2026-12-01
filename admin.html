@@ -96,6 +96,17 @@
         <p class="status" id="r-status" role="status" aria-live="polite"></p>
       </form>
       <div id="r-cur"></div>
+      <form class="card" id="tf">
+        <h2>Тизер для телефона</h2>
+        <p class="status note">Короткое вертикальное видео на первый экран телефона: 5–8 секунд, 9:16, без звука, до 4 МБ (лучше около 2 МБ). Если тизера нет, на телефоне играет первое видео из работ.</p>
+        <div class="field"><label for="t-file">Файл видео (mp4)</label><input id="t-file" type="file" accept="video/mp4"></div>
+        <div class="btn-row">
+          <button class="btn" type="submit" id="t-btn">Загрузить тизер</button>
+          <button class="btn danger" type="button" id="t-del">Убрать тизер</button>
+        </div>
+        <p class="status" id="t-status" role="status" aria-live="polite"></p>
+        <div id="t-cur"></div>
+      </form>
     </div>
     <div id="p-feed" role="tabpanel" aria-labelledby="tab-feed" hidden>
       <form class="card" id="ff">
