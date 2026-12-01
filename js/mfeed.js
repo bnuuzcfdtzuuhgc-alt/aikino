@@ -139,14 +139,16 @@
   const vio = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
     const v = e.target;
     if (e.isIntersecting && e.intersectionRatio >= .55 && !reduce) {
-      if (!v.src && v.dataset.src) v.src = v.dataset.src;
+      if (v.preload === 'none') v.preload = 'auto';
       const p = v.play(); if (p && p.catch) p.catch(() => {});
     } else v.pause();
   }), { threshold: [0, .55, .9] }) : null;
 
   function mediaHTML(w) {
     if (w.type === 'video' && w.src) {
-      return `<video muted loop playsinline preload="none" data-src="${esc(w.src)}" ${w.poster ? `poster="${esc(w.poster)}"` : ''} aria-hidden="true"></video><span class="mwi-play" aria-hidden="true"></span>`;
+      // без обложки браузер покажет первый кадр (#t=0.1 + preload=metadata)
+      const src = w.poster ? w.src : w.src + (w.src.includes('#') ? '' : '#t=0.1');
+      return `<video muted loop playsinline preload="${w.poster ? 'none' : 'metadata'}" src="${esc(src)}" ${w.poster ? `poster="${esc(w.poster)}"` : ''} aria-hidden="true"></video><span class="mwi-play" aria-hidden="true"></span>`;
     }
     if (w.type === 'carousel' && w.slides.length) {
       return `<div class="mwi-car">${w.slides.map((s, k) => `<img src="${esc(s)}" alt="${k ? '' : esc(w.alt || w.title)}" loading="lazy" decoding="async">`).join('')}</div><span class="mwi-cn">1 / ${w.slides.length}</span>`;
@@ -157,12 +159,38 @@
   }
 
   function item(w, n) {
-    const r = Math.max(.5625, Math.min(1.78, w.rn || .8));
-    return `<article class="mwi" style="--r:${r.toFixed(4)}">
+    const r = clampR(w.rn || .8);
+    return `<article class="mwi" data-type="${w.type}" style="--r:${r.toFixed(4)}">
       <div class="mwi-m" role="button" tabindex="0" data-i="${w.i}" aria-label="${esc(t('works.open', w.title, t('type.' + w.type)))}">${mediaHTML(w)}</div>
       <p class="mwi-cap"><span class="mwi-n">${String(n).padStart(2, '0')}</span><b>${esc(w.title)}</b><span class="mwi-t">${esc(t('type.' + w.type))}</span></p>
       ${w.res ? `<p class="mwi-res">${esc(w.res)}</p>` : ''}
     </article>`;
+  }
+
+  // пропорция рамки = пропорция файла (в базе она может быть неточной или пустой)
+  const clampR = r => Math.max(.3, Math.min(3.5, r));
+  function fitRatio(root) {
+    const set = (el, w, h) => { if (w > 0 && h > 0) { const a = el.closest('.mwi'); if (a) a.style.setProperty('--r', clampR(w / h).toFixed(4)); } };
+    root.querySelectorAll('.mwi-m').forEach(m => {
+      const car = m.querySelector('.mwi-car');
+      const img = car ? car.querySelector('img') : m.querySelector(':scope > img');
+      const vid = m.querySelector(':scope > video');
+      if (img) {
+        const go = () => set(m, img.naturalWidth, img.naturalHeight);
+        img.complete && img.naturalWidth ? go() : img.addEventListener('load', go, { once: true });
+      }
+      if (vid) {
+        if (vid.poster) { const pi = new Image(); pi.onload = () => set(m, pi.naturalWidth, pi.naturalHeight); pi.src = vid.poster; }
+        vid.addEventListener('loadedmetadata', () => set(m, vid.videoWidth, vid.videoHeight), { once: true });
+      }
+      // битая ссылка: аккуратная заглушка вместо пустого квадрата
+      m.querySelectorAll('img,video').forEach(x => x.addEventListener('error', () => {
+        if (m.querySelector('.mwi-ph')) return;
+        const ph = document.createElement('span'); ph.className = 'mwi-ph';
+        ph.innerHTML = `<b>${esc(t('type.' + (m.closest('.mwi').dataset.type || 'photo')))}</b><i>${esc(t('ph.tag'))}</i>`;
+        m.appendChild(ph);
+      }, { once: true }));
+    });
   }
 
   function inlineCTA() {
@@ -178,6 +206,7 @@
     part.forEach((w, k) => { h += item(w, k + 1); if (k === 2 && part.length > 4) h += inlineCTA(); });
     el.innerHTML = h;
     el.querySelectorAll('[data-tg]').forEach(tgLink);
+    fitRatio(el);
     if (vio) el.querySelectorAll('video').forEach(x => vio.observe(x));
     el.querySelectorAll('.mwi-car').forEach(car => {
       const cn = car.parentNode.querySelector('.mwi-cn'), n = car.children.length;

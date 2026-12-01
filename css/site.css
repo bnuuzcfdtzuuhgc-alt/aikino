@@ -1161,3 +1161,111 @@ main{display:flex;flex-direction:column}
 .me.ck .mbtn.red{background:#101210;color:#F4F5F1}
 .me.ck .mbtn.red:hover{background:#000}
 .me.ck .mbtn:focus-visible{outline-color:#101210}
+
+/* ======================================================================
+   r52 · Доводка: одна шкала шрифтов, один ритм секций, общая сетка
+   на ПК (3 колонки, как у работ), касания ≥44px, трекинг не плотнее −0.04em.
+   Шкала: 11 · 13 · 15 · 17 · 20 · 24 px текст; заголовки — clamp ниже.
+   ====================================================================== */
+:root{--fs-xs:.6875rem;--fs-cap:.8125rem;--fs-sm:.9375rem;--fs-body:1.0625rem;--fs-lead:1.25rem;--fs-h3:1.5rem;
+  --sec:72px;--gap:28px}
+@media (min-width:768px){:root{--sec:clamp(96px,9vw,136px)}}
+
+/* заголовки */
+.mx h2,main>#stop h2{font-size:clamp(2.6rem,12vw,3.6rem);letter-spacing:-.04em;line-height:.94;text-wrap:balance}
+.mh-h{letter-spacing:-.04em;font-size:clamp(2.3rem,14.1vw,5.4rem)}
+.me h2{letter-spacing:-.04em;text-wrap:balance}
+.mwc-t{letter-spacing:-.035em;text-wrap:balance}
+.mp-l b{letter-spacing:-.03em;font-size:2rem}
+p{text-wrap:pretty}
+
+/* текст по шкале */
+.mh-sub,.me-sub{font-size:var(--fs-body)}
+.mbtn{font-size:1rem}
+.mh-more{font-size:1rem}
+.mw-f button{font-size:var(--fs-sm);min-height:44px}
+.mw-f button sup{font-size:var(--fs-xs)}
+.mwi-n,.mwi-t{font-size:var(--fs-cap)}
+.mwi-cap b{font-size:1.125rem}
+.mwi-res{font-size:var(--fs-sm)}
+.mwc-s{font-size:var(--fs-body)}
+.mp-l span{font-size:var(--fs-body)}
+.mp-sum{font-size:var(--fs-lead)}
+.me-h{font-size:var(--fs-sm)}
+.ck-tag{font-size:var(--fs-cap);min-height:44px}
+.ck-tag b{font-size:var(--fs-xs)}
+.m-logo{font-size:1.0625rem}
+.stop-lead{font-size:var(--fs-lead)!important;line-height:1.35}
+.stop-msg{font-size:var(--fs-sm)}
+.stop-stats dt{font-size:var(--fs-cap)!important}
+/* моно-шрифт остаётся только в «экране телефона» игры */
+.lang button{min-width:44px;font-family:var(--font-body);font-size:var(--fs-cap);font-weight:600;letter-spacing:.02em}
+.theme-btn{width:44px}
+.ftr-bar{font-family:var(--font-body);font-size:var(--fs-cap);letter-spacing:0;text-transform:none}
+.ftr-bar a{min-height:44px;display:inline-flex;align-items:center}
+
+/* ритм секций: телефон */
+.mw-sec{padding:var(--sec) 0}
+.mp{margin-top:0;padding-block:var(--sec)}
+main>#stop,main>#sites{padding-block:var(--sec)}
+.me{padding-block:calc(var(--sec) + 16px)}
+.mw-head{margin-bottom:0}
+.mw-f{margin-top:20px}
+.mp-l{margin-top:24px}
+.mp-sum{margin-top:0}
+.me-sub{margin:16px 0 28px}
+.mw-moreb{margin-top:8px}
+
+@media (min-width:768px){
+  .mx h2,main>#stop h2{font-size:clamp(3.2rem,5.6vw,5.5rem)}
+  .mh-h{font-size:calc((min(100vw,var(--max) + 2 * var(--gutter)) - 2 * var(--gutter)) / 6.55)}
+  .mh-sub{font-size:var(--fs-lead)}
+  .nav a{font-size:var(--fs-sm);min-height:44px;align-items:center}
+  .m-logo{font-size:1.125rem}
+
+  /* общая сетка: 3 колонки, как у ленты работ */
+  .mw-sec{padding:var(--sec) var(--edge)}
+  .mw-list{column-gap:var(--gap)}
+  .mwi,.mwc{margin-bottom:56px}
+  .mp{display:block;padding:var(--sec) var(--edge)}
+  .mp-l{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap);margin-top:40px}
+  .mp-l b{font-size:clamp(2rem,2.6vw,2.5rem)}
+  .mp-sum{margin-top:40px;padding-top:28px;font-size:var(--fs-h3)}
+  .me{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr auto auto auto;column-gap:var(--gap);padding:calc(var(--sec) + 24px) var(--edge)}
+  .me h2{grid-column:1 / span 2}
+  .me>p,.me>a{grid-column:3}
+  .me-sub{margin:0 0 24px;font-size:var(--fs-lead)}
+  main>#stop{padding-block:var(--sec)}
+}
+@media (min-width:768px) and (max-width:1099px){
+  .mp-l{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .me{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .me h2{grid-column:1}.me>p,.me>a{grid-column:2}
+}
+.hdr .hdr-cta{font-size:var(--fs-sm)}
+.mwi-cn{font-size:var(--fs-cap)}
+.me.ck::before{opacity:.4}
+@media (min-width:768px){
+  .me{grid-template-rows:auto auto auto;align-content:center;align-items:start}
+  .me h2{grid-row:1 / -1;align-self:center}
+  .me-sub{grid-row:1;align-self:end}.me .mbtn{grid-row:2}.me-h{grid-row:3}
+}
+.mx.me h2{font-size:clamp(3rem,15vw,5rem);line-height:.9}
+@media (min-width:768px){.mx.me h2{font-size:clamp(4rem,8.4vw,8.5rem);line-height:.88}}
+
+/* ======================================================================
+   r53 · Работы в своём формате: рамка = пропорция файла (замеряется
+   по самой картинке/видео), ширина ограничена высотой экрана —
+   вертикальные кадры не режутся, горизонтальные не растягиваются.
+   ====================================================================== */
+.mwi{--mh:78vh;--mh:78svh;width:min(100%,calc(var(--mh) * var(--r)));margin-inline:auto}
+.mwi-m{width:100%;aspect-ratio:var(--r);max-height:none;transition:aspect-ratio .3s}
+.mwi-m>img,.mwi-m>video{object-fit:cover}
+.mwi-car img{object-fit:contain;background:var(--paper-2)}
+.mwi-ph{z-index:1;background:var(--paper-2)}
+@media (min-width:768px){
+  .mwi{--mh:86vh;--mh:86svh}
+}
+.tgbar .rec,.tgbar .go{font-family:var(--font-body);letter-spacing:0;text-transform:none}
+.tgbar .rec{font-size:var(--fs-sm);color:var(--dim)}
+.tgbar .go{font-size:var(--fs-sm);font-weight:600}
