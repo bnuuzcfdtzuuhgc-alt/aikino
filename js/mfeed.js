@@ -9,8 +9,9 @@
   const TG = C.TELEGRAM || '';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const t = (...a) => (window.I18N ? I18N.t(...a) : a[0]);
-  const PAGE = 6;
-  let data = [], filter = 'all', shown = PAGE;
+  const PAGE_M = 6, PAGE_D = 9;
+  const pageN = () => mq.matches ? PAGE_M : PAGE_D;
+  let data = [], filter = 'all', shown = 0;
 
   const thumb = w => w.type === 'video' ? w.poster : w.type === 'carousel' ? w.slides[0] : w.src;
   const tgLink = a => { if (TG) { a.href = TG; a.target = '_blank'; a.rel = 'noopener'; } };
@@ -28,7 +29,8 @@
   // медленный интернет или экономия трафика: на первом экране только обложка
   const slow = () => { const c = navigator.connection; return !!(c && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || ''))); };
   const SB = (C.SUPABASE_URL || '').replace(/\/$/, '');
-  let teaser = null; // { src, poster } из админки → reel/teaser.mp4
+  let teaser = null; // { src, poster } из админки → reel/teaser.mp4 (телефон)
+  let reel = null;   // reel/reel.mp4 — горизонтальный шоурил (ПК)
 
   // ---------- главный экран ----------
   function hero() {
@@ -37,7 +39,10 @@
     const reelSrc = C.REEL && C.REEL.src;
     const vid = data.find(w => w.type === 'video' && w.src);
     media.querySelectorAll(':scope > video, :scope > img').forEach(x => x.remove());
-    const pick = teaser || (reelSrc ? { src: reelSrc, poster: C.REEL.poster } : vid ? { src: vid.src, poster: vid.poster } : null);
+    const desk = !mq.matches;
+    // телефон: тизер → шоурил → первое видео; ПК: горизонтальный шоурил, иначе стена из работ
+    const pick = desk ? (reel || (reelSrc ? { src: reelSrc, poster: C.REEL.poster } : null))
+      : teaser || (reelSrc ? { src: reelSrc, poster: C.REEL.poster } : vid ? { src: vid.src, poster: vid.poster } : null);
     if (pick) {
       wall.hidden = true;
       if (slow() || reduce) {
@@ -52,7 +57,7 @@
         media.prepend(v);
       }
       now.hidden = true;
-      if (vid && !teaser && !reelSrc) {
+      if (vid && !desk && !teaser && !reelSrc) {
         now.hidden = false;
         $('#mh-now-t').textContent = `${vid.title} · ${t('type.video')}`;
         now.onclick = () => window.AIC && AIC.open(vid.i);
@@ -67,12 +72,16 @@
         : `<span class="mh-t ph" style="--r:${r}"><i>${esc(t('type.' + w.type))}</i></span>`;
     };
     const items = data.length ? data : [];
-    const a = items.filter((_, k) => k % 2 === 0), b = items.filter((_, k) => k % 2 === 1);
-    const cols = wall.querySelectorAll('.mh-col');
-    [a.length ? a : items, b.length ? b : items].forEach((list, k) => {
-      const h = list.map(tile).join('');
-      cols[k].innerHTML = `<div class="mh-run">${h}${h}</div>`; // дубль — для бесшовной петли
-    });
+    const n = desk ? (innerWidth >= 1200 ? 5 : 4) : 2;
+    let h = '';
+    for (let c = 0; c < n; c++) {
+      let list = items.filter((_, k) => k % n === c);
+      if (list.length < 3) list = items.slice(c).concat(items.slice(0, c)); // мало работ: колонка из всех
+      const tiles = list.map(tile).join('');
+      h += `<div class="mh-col"><div class="mh-run">${tiles}${tiles}</div></div>`; // дубль — для бесшовной петли
+    }
+    wall.innerHTML = h;
+    wall.style.setProperty('--cols', n);
   }
 
   // ---------- фильтры ----------
@@ -87,7 +96,7 @@
   // ---------- лента работ ----------
   const vio = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
     const v = e.target;
-    if (e.isIntersecting && e.intersectionRatio >= .55 && mq.matches && !reduce) {
+    if (e.isIntersecting && e.intersectionRatio >= .55 && !reduce) {
       if (!v.src && v.dataset.src) v.src = v.dataset.src;
       const p = v.play(); if (p && p.catch) p.catch(() => {});
     } else v.pause();
@@ -121,6 +130,7 @@
   function list() {
     const el = $('#mw-list');
     const v = data.filter(w => filter === 'all' || w.type === filter);
+    if (!shown) shown = pageN();
     const part = v.slice(0, shown);
     let h = '';
     part.forEach((w, k) => { h += item(w, k + 1); if (k === 2 && part.length > 4) h += inlineCTA(); });
@@ -133,12 +143,23 @@
     });
     const more = $('#mw-more'), rest = v.length - part.length;
     more.hidden = rest <= 0;
-    if (rest > 0) more.textContent = t('m.more', Math.min(rest, PAGE));
+    if (rest > 0) more.textContent = t('m.more', Math.min(rest, pageN()));
   }
 
   function render() { wordmark(); hero(); filters(); list(); }
 
   // тизер из админки: если загружен, заменяет видео на первом экране телефона
+  async function findReel() {
+    if (!SB || mq.matches || (C.REEL && C.REEL.src)) return;
+    const base = `${SB}/storage/v1/object/public/portfolio/reel/`, v = Math.floor(Date.now() / 300000);
+    try {
+      const h = await fetch(base + 'reel.mp4', { method: 'HEAD' });
+      if (!h.ok) return;
+      reel = { src: base + 'reel.mp4?v=' + v, poster: '' };
+      try { const p = await fetch(base + 'poster.webp', { method: 'HEAD' }); if (p.ok) reel.poster = base + 'poster.webp?v=' + v; } catch { /* без обложки */ }
+      hero();
+    } catch { /* остаётся стена работ */ }
+  }
   async function findTeaser() {
     if (!SB || !mq.matches) return;
     const base = `${SB}/storage/v1/object/public/portfolio/reel/`, v = Math.floor(Date.now() / 300000);
@@ -154,13 +175,13 @@
   // ---------- события ----------
   $('#mw-f').addEventListener('click', e => {
     const b = e.target.closest('[data-f]'); if (!b) return;
-    filter = b.dataset.f; shown = PAGE;
+    filter = b.dataset.f; shown = pageN();
     $('#mw-f').querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b));
     list();
     const top = $('#mw-list').getBoundingClientRect().top + scrollY - 140;
     if (scrollY > top) scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
   });
-  $('#mw-more').addEventListener('click', () => { shown += PAGE; list(); });
+  $('#mw-more').addEventListener('click', () => { shown += pageN(); list(); });
   $('#mw-list').addEventListener('click', e => {
     const b = e.target.closest('.mwi-m'); if (!b || !window.AIC) return;
     AIC.open(+b.dataset.i);
@@ -173,13 +194,16 @@
   // меню и якоря на телефоне ведут в новые блоки
   const remap = () => {
     const map = { '#works': '#m-works', '#process': '#m-proc', '#contact': '#m-end' };
-    document.querySelectorAll('.menu a[href], .ftr a[href]').forEach(a => {
+    document.querySelectorAll('.nav a[href], .menu a[href], .ftr a[href], .hdr-cta[href]').forEach(a => {
       const o = a.dataset.href || a.getAttribute('href');
       if (!(o in map)) return;
-      a.dataset.href = o; a.setAttribute('href', mq.matches ? map[o] : o);
+      a.dataset.href = o; a.setAttribute('href', map[o]);
     });
   };
-  remap(); mq.addEventListener && mq.addEventListener('change', remap);
+  remap();
+  // смена телефон ↔ ПК (поворот, ресайз): перестроить первый экран
+  if (mq.addEventListener) mq.addEventListener('change', () => { if (data.length) { hero(); findTeaser(); findReel(); } });
+  let rw = innerWidth; addEventListener('resize', () => { if (!mq.matches && Math.abs(innerWidth - rw) > 120 && data.length) { rw = innerWidth; hero(); } });
 
   // плашка Telegram не нужна там, где кнопка и так перед глазами
   if ('IntersectionObserver' in window) {
@@ -194,7 +218,7 @@
   // ник Telegram в финале
   try { const u = new URL(TG); $('#me-handle').textContent = '@' + u.pathname.replace(/^\/+|\/+$/g, ''); } catch { /* нет ссылки */ }
 
-  const start = () => { data = window.AIC && AIC.raw ? AIC.raw() : []; render(); findTeaser(); };
+  const start = () => { data = window.AIC && AIC.raw ? AIC.raw() : []; render(); findTeaser(); findReel(); };
   wordmark();
   if (window.AIC && window.AIC.raw) start(); else document.addEventListener('aic:ready', start, { once: true });
   if (window.I18N) I18N.onChange(() => { wordmark(); if (window.AIC && AIC.raw) { data = AIC.raw(); hero(); filters(); list(); } });

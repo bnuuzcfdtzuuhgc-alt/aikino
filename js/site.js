@@ -492,7 +492,7 @@
     const io = new IntersectionObserver(es => es.forEach(en => {
       if (en.isIntersecting) { links.forEach(a => a.setAttribute('aria-current', String(a.getAttribute('href') === '#' + en.target.id))); moveInd(); }
     }), { rootMargin: '-45% 0px -50% 0px' });
-    ['top', 'works', 'sites', 'process', 'contact'].forEach(id => { const s = document.getElementById(id); if (s) io.observe(s); });
+    ['top', 'm-works', 'sites', 'm-proc', 'm-end'].forEach(id => { const s = document.getElementById(id); if (s) io.observe(s); });
   }
   addEventListener('resize', moveInd);
   // полоса прогресса и прячущаяся при прокрутке вниз шапка

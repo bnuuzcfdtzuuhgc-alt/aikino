@@ -861,9 +861,8 @@ a,button,[role="button"],input,label{-webkit-tap-highlight-color:transparent;tou
    лента работ в полный размер, коротко «как работаем», финал с Telegram.
    На ПК блоки .mx скрыты, ПК-версия не меняется.
    ====================================================================== */
-.mx{display:none}
-@media (max-width:767px){
-  .mx{display:block}
+.mx{display:block}
+@media all{
   main>.hero,main>#reel-sec,main>#works,main>#process,main>#play,main>#contact{display:none!important}
   main>#mh{order:0} main>#m-works{order:1} main>#sites{order:2;z-index:auto}
   main>#m-proc{order:3} main>#stop{order:4;z-index:auto} main>#m-end{order:5}
@@ -953,7 +952,7 @@ a,button,[role="button"],input,label{-webkit-tap-highlight-color:transparent;tou
   .me-sub{max-width:28ch;margin:16px 0 26px;font-size:1.1rem;line-height:1.4;color:var(--muted)}
   .me-h{margin-top:14px;text-align:center;color:var(--muted);font-size:.92rem}
 }
-@media (max-width:767px) and (prefers-reduced-motion:reduce){
+@media (prefers-reduced-motion:reduce){
   .mh-run,.mh-dot{animation:none}
 }
 @media (max-width:359px){
@@ -964,8 +963,7 @@ a,button,[role="button"],input,label{-webkit-tap-highlight-color:transparent;tou
    r49 · Телефон: своё лицо. Логотип с красной «О»-кнопкой play,
    тихая шапка без «пилюли», игра в стиле ленты, строка результата.
    ====================================================================== */
-.m-logo{display:none}
-@media (max-width:767px){
+@media all{
   /* шапка: полоса на всю ширину, слева логотип, справа язык и меню */
   .hdr{padding:0}
   .hdr-pill{min-height:calc(56px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) max(10px,env(safe-area-inset-right,0px)) 0 max(var(--gutter),env(safe-area-inset-left,0px));border:0;border-bottom:1px solid transparent;border-radius:0;transition:border-color .3s}
@@ -1003,3 +1001,100 @@ a,button,[role="button"],input,label{-webkit-tap-highlight-color:transparent;tou
   .menu .menu-cta{border-radius:999px;justify-content:center}
 }
 @media (max-width:359px){.m-logo span{font-size:.94rem}.mwi-res{padding-left:var(--gutter)}}
+
+/* ======================================================================
+   r50 · ПК: та же логика, что на телефоне — один сайт.
+   Логотип, огромная надпись, шоурил или живая стена работ,
+   крупная сетка работ с обычной прокруткой, коротко процесс, финал.
+   ====================================================================== */
+.mh-wall{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}
+main{display:flex;flex-direction:column}
+.mx h2,main>#stop h2{text-transform:none;hyphens:manual}
+.mw-f{margin-left:0;margin-right:0}
+@media (min-width:768px){
+  :root{--hdr:64px}
+  /* шапка-полоса */
+  .hdr-pill{min-height:64px;padding:0 max(var(--gutter),env(safe-area-inset-right,0px)) 0 max(var(--gutter),env(safe-area-inset-left,0px));width:100%!important;margin:0!important}
+  .m-logo{flex:none;margin-right:0;font-size:1.12rem}
+  .m-mark{width:22px;height:22px}
+  .nav{margin:0 auto 0 44px}
+  .nav a{padding:10px 14px;font-family:var(--font-body);font-size:.95rem;font-weight:500;letter-spacing:-.005em;text-transform:none}
+  .nav a::before{display:none}
+  .nav-ind{height:40px;margin-top:-20px;background:var(--paper-2)}
+  .nav.has a[aria-current="true"]{color:var(--ink)}
+  .hdr-pill .lang{order:0}
+  .hdr-pill .theme-btn{display:grid;order:0}
+  .hdr-pill .menu-btn{order:3;margin-left:6px}
+  .hdr .hdr-cta{order:4;min-height:44px;padding:0 20px;border-radius:999px;font-weight:600}
+  .hdr .hdr-cta .arr{display:none}
+  html:not(.hdr-hide) .mw-f{top:64px}
+  .mx h2{font-size:clamp(3rem,7vw,7.2rem);line-height:.9}
+
+  /* первый экран: надпись во всю ширину, ниже текст и шоурил/стена */
+  .mh{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);grid-template-rows:auto 1fr;grid-template-areas:"h h" "a m";column-gap:clamp(24px,3vw,48px);min-height:auto;padding:calc(64px + clamp(20px,3vh,40px)) var(--edge) clamp(40px,6vh,72px)}
+  .mh-txt{display:contents}
+  .mh-h{grid-area:h;font-size:calc((min(100vw,var(--max) + 2 * var(--gutter)) - 2 * var(--gutter)) / 6.15);line-height:.8;margin:0 0 clamp(20px,3vh,40px) -.045em}
+  .mh-act{grid-area:a;align-self:end;display:flex;flex-direction:column;align-items:flex-start}
+  .mh-sub{max-width:24ch;margin:0 0 28px;font-size:clamp(1.15rem,1.5vw,1.45rem);line-height:1.35;color:var(--ink)}
+  .mh-act .mbtn{width:auto;min-width:280px}
+  .mh-more{justify-content:flex-start}
+  .mh-media{grid-area:m;margin:0;min-height:0;aspect-ratio:16/9;max-height:64vh;max-height:64svh;width:100%;justify-self:end;border-radius:4px}
+  .mh-media::after{display:none}
+  .mh-wall{gap:10px;padding:0}
+  .mh-run{gap:10px}
+  .mh-t{border-radius:4px}
+  .mh-now{left:20px;bottom:20px}
+
+  /* работы: крупная сетка, обычная прокрутка */
+  .mw-sec{padding:clamp(80px,10vw,150px) var(--edge) 40px}
+  .mw-head{padding:0}
+  .mw-f{margin:28px 0 0;padding:12px 0}
+  .mw-f button{min-height:42px;padding:0 18px;font-size:.95rem}
+  .mw-f button:hover{border-color:var(--ink)}
+  .mw-list{display:block;columns:2;column-gap:28px;margin-top:20px}
+  .mwi,.mwc{break-inside:avoid;margin:0 0 52px}
+  .mwi-m{max-height:88vh;border-radius:4px}
+  .mwi-m>img,.mwi-m>video,.mwi-car{transition:transform .6s var(--ease)}
+  .mwi-m:hover>img,.mwi-m:hover>video,.mwi-m:hover .mwi-car{transform:scale(1.025)}
+  .mwi-cap{padding:14px 0 0}
+  .mwi-res{padding:0 0 0 2.1em}
+  .mwc{margin:0 0 52px;padding:36px 32px 32px;border-radius:4px}
+  .mwc-t{font-size:clamp(2rem,2.6vw,2.6rem)}
+  .mw-moreb{display:flex;width:auto;min-width:300px;margin:12px auto 0}
+  .mbtn.line:hover{background:var(--ink);color:var(--paper)}
+  .mbtn.red:hover{background:color-mix(in srgb,var(--red) 88%,#000)}
+
+  /* как работаем: заголовок слева, три шага в ряд */
+  .mp h2{font-size:clamp(2.6rem,4.6vw,4.8rem)}
+  .mp{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);column-gap:clamp(24px,3vw,48px);margin-top:clamp(60px,8vw,120px);padding:clamp(80px,9vw,140px) var(--edge)}
+  .mp-l{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin:0}
+  .mp-l li{align-content:start;gap:12px;padding:22px 0 0}
+  .mp-l b{font-size:clamp(1.8rem,2.4vw,2.5rem)}
+  .mp-sum{grid-column:2;margin-top:40px;font-size:clamp(1.3rem,1.8vw,1.7rem)}
+
+  /* игра на ПК */
+  main>#stop{padding-block:clamp(90px,10vw,150px)}
+  main>#stop h2{font-size:clamp(3rem,6vw,6rem)}
+
+  /* финал */
+  .me{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);grid-template-rows:1fr auto auto auto;column-gap:clamp(24px,3vw,48px);align-items:end;padding:clamp(100px,12vw,180px) var(--edge)}
+  .me h2{font-size:clamp(4rem,10vw,10.5rem);line-height:.84}
+  .me>p,.me>a{grid-column:2}
+  .me h2{grid-row:1 / -1}
+  .me-sub{grid-row:2}.me .mbtn{grid-row:3}.me-h{grid-row:4}
+  .me-sub{margin:0 0 24px;font-size:clamp(1.15rem,1.4vw,1.35rem)}
+  .me .mbtn{width:100%}
+
+  /* консультант: тихая кнопка в углу, без постоянной подсказки */
+  .chat-fab{top:auto;right:24px;bottom:24px;writing-mode:horizontal-tb;min-height:48px;padding:0 20px 0 16px;border:0;border-radius:999px;box-shadow:0 14px 30px -14px rgba(0,0,0,.5);transform:none;font-family:var(--font-body);font-size:.92rem;letter-spacing:0;text-transform:none}
+  .chat-fab:hover{transform:translateY(-2px)}
+  .chat-tip{display:none!important}
+  .ftr-bar{padding-right:200px}
+}
+@media (min-width:1100px){
+  .mw-list{columns:3}
+}
+@media (min-width:768px) and (max-width:999px){
+  .nav{display:none}
+  .hdr-pill .m-logo{margin-right:auto}
+}
