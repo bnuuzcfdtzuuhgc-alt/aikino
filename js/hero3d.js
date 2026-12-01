@@ -10,6 +10,8 @@
   const ready = () => { if (window.PRE) window.PRE.done('hero'); };
   const fallback = () => { root.classList.add('no-3d'); ready(); };
   if (!canvas) return ready();
+  // телефон: вместо головы своя лента (mfeed.js)
+  if (matchMedia('(max-width: 767px)').matches) return ready();
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const coarse = matchMedia('(pointer: coarse)').matches;

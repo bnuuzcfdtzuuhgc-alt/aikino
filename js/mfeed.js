@@ -1,0 +1,164 @@
+// Мобильная версия-«лента» (r48). Работает только на телефоне (до 767px), на ПК блоки .mx скрыты CSS.
+// Главный экран: видео-работа на весь экран (или живая стена из работ), дальше лента работ
+// в полный размер с автоплеем видео в кадре, коротко «как работаем» и финальный экран с Telegram.
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const mq = matchMedia('(max-width: 767px)');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const C = window.SITE_CONFIG || {};
+  const TG = C.TELEGRAM || '';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const t = (...a) => (window.I18N ? I18N.t(...a) : a[0]);
+  const PAGE = 6;
+  let data = [], filter = 'all', shown = PAGE;
+
+  const thumb = w => w.type === 'video' ? w.poster : w.type === 'carousel' ? w.slides[0] : w.src;
+  const tgLink = a => { if (TG) { a.href = TG; a.target = '_blank'; a.rel = 'noopener'; } };
+
+  // ---------- главный экран ----------
+  function hero() {
+    const media = $('#mh-media'), wall = $('#mh-wall'), now = $('#mh-now');
+    $('#mh-n').textContent = data.length ? data.length : '';
+    const reelSrc = C.REEL && C.REEL.src;
+    const vid = data.find(w => w.type === 'video' && w.src);
+    const old = media.querySelector('video'); if (old) old.remove();
+    if (reelSrc || vid) {
+      const v = document.createElement('video');
+      v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = !reduce;
+      v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.preload = 'metadata';
+      v.src = reelSrc || vid.src;
+      const poster = reelSrc ? C.REEL.poster : vid.poster; if (poster) v.poster = poster;
+      v.setAttribute('aria-hidden', 'true');
+      media.prepend(v); wall.hidden = true;
+      if (vid && !reelSrc) {
+        now.hidden = false;
+        $('#mh-now-t').textContent = `${vid.title} · ${t('type.video')}`;
+        now.onclick = () => window.AIC && AIC.open(vid.i);
+      }
+      return;
+    }
+    // нет видео: живая стена из работ, две колонки едут навстречу
+    wall.hidden = false; now.hidden = true;
+    const tile = w => {
+      const s = thumb(w), r = Math.max(.6, Math.min(1.4, w.rn || .8));
+      return s ? `<span class="mh-t" style="--r:${r}"><img src="${esc(s)}" alt="" decoding="async"></span>`
+        : `<span class="mh-t ph" style="--r:${r}"><i>${esc(t('type.' + w.type))}</i></span>`;
+    };
+    const items = data.length ? data : [];
+    const a = items.filter((_, k) => k % 2 === 0), b = items.filter((_, k) => k % 2 === 1);
+    const cols = wall.querySelectorAll('.mh-col');
+    [a.length ? a : items, b.length ? b : items].forEach((list, k) => {
+      const h = list.map(tile).join('');
+      cols[k].innerHTML = `<div class="mh-run">${h}${h}</div>`; // дубль — для бесшовной петли
+    });
+  }
+
+  // ---------- фильтры ----------
+  function filters() {
+    const el = $('#mw-f'), counts = { all: data.length };
+    data.forEach(w => counts[w.type] = (counts[w.type] || 0) + 1);
+    const keys = ['all', 'video', 'photo', 'carousel', 'flyer'].filter(k => counts[k]);
+    el.innerHTML = keys.map(k => `<button type="button" data-f="${k}" aria-pressed="${k === filter}">${esc(t('filter.' + k))}<sup>${counts[k]}</sup></button>`).join('');
+    el.hidden = keys.length < 3;
+  }
+
+  // ---------- лента работ ----------
+  const vio = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
+    const v = e.target;
+    if (e.isIntersecting && e.intersectionRatio >= .55 && mq.matches && !reduce) {
+      if (!v.src && v.dataset.src) v.src = v.dataset.src;
+      const p = v.play(); if (p && p.catch) p.catch(() => {});
+    } else v.pause();
+  }), { threshold: [0, .55, .9] }) : null;
+
+  function mediaHTML(w) {
+    if (w.type === 'video' && w.src) {
+      return `<video muted loop playsinline preload="none" data-src="${esc(w.src)}" ${w.poster ? `poster="${esc(w.poster)}"` : ''} aria-hidden="true"></video><span class="mwi-play" aria-hidden="true"></span>`;
+    }
+    if (w.type === 'carousel' && w.slides.length) {
+      return `<div class="mwi-car">${w.slides.map((s, k) => `<img src="${esc(s)}" alt="${k ? '' : esc(w.alt || w.title)}" loading="lazy" decoding="async">`).join('')}</div><span class="mwi-cn">1 / ${w.slides.length}</span>`;
+    }
+    const s = thumb(w);
+    if (s) return `<img src="${esc(s)}" alt="${esc(w.alt || w.title)}" loading="lazy" decoding="async">`;
+    return `<span class="mwi-ph"><b>${esc(t('type.' + w.type))}</b><i>${esc(t('ph.tag'))}</i></span>`;
+  }
+
+  function item(w, n) {
+    const r = Math.max(.5625, Math.min(1.78, w.rn || .8));
+    return `<article class="mwi" style="--r:${r.toFixed(4)}">
+      <div class="mwi-m" role="button" tabindex="0" data-i="${w.i}" aria-label="${esc(t('works.open', w.title, t('type.' + w.type)))}">${mediaHTML(w)}</div>
+      <p class="mwi-cap"><span class="mwi-n">${String(n).padStart(2, '0')}</span><b>${esc(w.title)}</b><span class="mwi-t">${esc(t('type.' + w.type))}</span></p>
+    </article>`;
+  }
+
+  function inlineCTA() {
+    return `<aside class="mwc"><p class="mwc-t">${esc(t('m.inT'))}</p><p class="mwc-s">${esc(t('m.inS'))}</p><a class="mbtn light" href="#m-end" data-tg>${esc(t('m.inB'))}</a></aside>`;
+  }
+
+  function list() {
+    const el = $('#mw-list');
+    const v = data.filter(w => filter === 'all' || w.type === filter);
+    const part = v.slice(0, shown);
+    let h = '';
+    part.forEach((w, k) => { h += item(w, k + 1); if (k === 2 && part.length > 4) h += inlineCTA(); });
+    el.innerHTML = h;
+    el.querySelectorAll('[data-tg]').forEach(tgLink);
+    if (vio) el.querySelectorAll('video').forEach(x => vio.observe(x));
+    el.querySelectorAll('.mwi-car').forEach(car => {
+      const cn = car.parentNode.querySelector('.mwi-cn'), n = car.children.length;
+      car.addEventListener('scroll', () => { cn.textContent = `${Math.round(car.scrollLeft / Math.max(1, car.clientWidth)) + 1} / ${n}`; }, { passive: true });
+    });
+    const more = $('#mw-more'), rest = v.length - part.length;
+    more.hidden = rest <= 0;
+    if (rest > 0) more.textContent = t('m.more', Math.min(rest, PAGE));
+  }
+
+  function render() { hero(); filters(); list(); }
+
+  // ---------- события ----------
+  $('#mw-f').addEventListener('click', e => {
+    const b = e.target.closest('[data-f]'); if (!b) return;
+    filter = b.dataset.f; shown = PAGE;
+    $('#mw-f').querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    list();
+    const top = $('#mw-list').getBoundingClientRect().top + scrollY - 140;
+    if (scrollY > top) scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
+  });
+  $('#mw-more').addEventListener('click', () => { shown += PAGE; list(); });
+  $('#mw-list').addEventListener('click', e => {
+    const b = e.target.closest('.mwi-m'); if (!b || !window.AIC) return;
+    AIC.open(+b.dataset.i);
+  });
+  $('#mw-list').addEventListener('keydown', e => {
+    const b = e.target.closest('.mwi-m'); if (!b || !window.AIC || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault(); AIC.open(+b.dataset.i);
+  });
+
+  // меню и якоря на телефоне ведут в новые блоки
+  const remap = () => {
+    const map = { '#works': '#m-works', '#process': '#m-proc', '#contact': '#m-end' };
+    document.querySelectorAll('.menu a[href], .ftr a[href]').forEach(a => {
+      const o = a.dataset.href || a.getAttribute('href');
+      if (!(o in map)) return;
+      a.dataset.href = o; a.setAttribute('href', mq.matches ? map[o] : o);
+    });
+  };
+  remap(); mq.addEventListener && mq.addEventListener('change', remap);
+
+  // плашка Telegram не нужна там, где кнопка и так перед глазами
+  if ('IntersectionObserver' in window) {
+    const seen = new Set(), root = document.documentElement;
+    const zio = new IntersectionObserver(es => {
+      es.forEach(e => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target));
+      root.classList.toggle('m-quiet', seen.size > 0);
+    }, { threshold: .25 });
+    ['#mh', '#m-end'].forEach(s => { const el = $(s); if (el) zio.observe(el); });
+  }
+
+  // ник Telegram в финале
+  try { const u = new URL(TG); $('#me-handle').textContent = '@' + u.pathname.replace(/^\/+|\/+$/g, ''); } catch { /* нет ссылки */ }
+
+  const start = () => { data = window.AIC && AIC.raw ? AIC.raw() : []; render(); };
+  if (window.AIC && window.AIC.raw) start(); else document.addEventListener('aic:ready', start, { once: true });
+  if (window.I18N) I18N.onChange(() => { if (data.length) { data = AIC.raw(); render(); } });
+})();

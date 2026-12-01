@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<meta name="build" content="2026-11-27-r47-mobile-sell">
+<meta name="build" content="2026-12-01-r48-mobile-feed">
 <title>AI CRAFTS — ИИ-контент</title>
 <meta name="description" content="Видео, фото, карусели и флаеры с помощью ИИ. За дни.">
 <meta property="og:title" content="AI CRAFTS — ИИ-контент">
@@ -56,6 +56,47 @@
 </header>
 
 <main id="top">
+  <!-- ===== телефон: отдельная версия-«лента» (js/mfeed.js). На ПК скрыта ===== -->
+  <section class="mx mh" id="mh" aria-labelledby="mh-h">
+    <div class="mh-media" id="mh-media">
+      <div class="mh-wall" id="mh-wall" aria-hidden="true"><div class="mh-col"></div><div class="mh-col"></div></div>
+      <button class="mh-now" id="mh-now" type="button" hidden><span class="mh-dot" aria-hidden="true"></span><span id="mh-now-t"></span></button>
+    </div>
+    <div class="mh-txt">
+      <h1 class="mh-h" id="mh-h"><span data-i18n="hero.wm">ИИ КОНТЕНТ</span></h1>
+      <p class="mh-sub" data-i18n="m.lead">Видео, фото, карусели и флаеры для вашего бренда. Без съёмок — за несколько дней.</p>
+      <a class="mbtn red" href="#m-end" data-tg><span data-i18n="m.tg">Написать в Telegram</span></a>
+      <a class="mh-more" href="#m-works"><span data-i18n="m.see">Смотреть работы</span> <b id="mh-n"></b></a>
+    </div>
+  </section>
+
+  <section class="mx mw-sec" id="m-works" aria-labelledby="mw-h">
+    <div class="mw-head">
+      <h2 id="mw-h" data-i18n="nav.works">Работы</h2>
+      <div class="mw-f" id="mw-f" role="group" aria-label="Фильтр по формату" data-i18n-attr="aria-label:filters.aria"></div>
+    </div>
+    <div class="mw-list" id="mw-list"></div>
+    <button class="mbtn line mw-moreb" id="mw-more" type="button" hidden></button>
+  </section>
+
+  <section class="mx mp" id="m-proc" aria-labelledby="mp-h">
+    <h2 id="mp-h" data-i18n="proc.title">Как работаем</h2>
+    <ol class="mp-l">
+      <li><b data-i18n="proc.1.time">5 минут</b><span data-i18n="m.p1">Пишете в Telegram пару строк о задаче</span></li>
+      <li><b data-i18n="proc.2.time">1 день</b><span data-i18n="m.p2">Присылаем идею и первый кадр</span></li>
+      <li><b data-i18n="proc.3.time">Несколько дней</b><span data-i18n="m.p3">Отдаём готовые файлы под Reels, ленту, сторис и печать</span></li>
+    </ol>
+    <p class="mp-sum" data-i18n-html="proc.sum">Ваша часть — <b>пара сообщений</b>. Остальное делаем мы.</p>
+  </section>
+
+  <section class="mx me" id="m-end" aria-labelledby="me-h">
+    <h2 id="me-h" data-i18n="m.endT">Есть задача?</h2>
+    <p class="me-sub" data-i18n="m.endS">Напишите пару строк в Telegram. Отвечает человек, а не бот.</p>
+    <a class="mbtn red" href="#" data-tg><span data-i18n="m.tg">Написать в Telegram</span></a>
+    <p class="me-h" id="me-handle"></p>
+  </section>
+  <!-- ===== /телефон ===== -->
+
   <section class="hero" aria-labelledby="hero-h">
     <canvas class="hero-gl" id="hero3d" aria-hidden="true"></canvas>
     <div class="hero-fb" aria-hidden="true">
@@ -302,6 +343,7 @@
 <script src="js/site.js" defer></script>
 <script src="js/game.js" defer></script>
 <script src="js/stop.js" defer></script>
+<script src="js/mfeed.js" defer></script>
 
 </body>
 </html>
