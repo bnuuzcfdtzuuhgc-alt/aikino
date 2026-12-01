@@ -32,56 +32,98 @@
   let teaser = null; // { src, poster } из админки → reel/teaser.mp4 (телефон)
   let reel = null;   // reel/reel.mp4 — горизонтальный шоурил (ПК)
 
-  // ---------- главный экран ----------
+  // ---------- главный экран: зелёный экран (хромакей) ----------
+  // В зелёный экран с метками трекинга по очереди «вклеиваются» работы: сканирующая линия
+  // проявляет кадр сверху вниз. Если есть шоурил (ПК) или тизер (телефон) — он играет в главном окне.
+  const slotsEl = $('#ck-slots'), tag = $('#ck-tag'), tagT = $('#ck-tag-t');
+  let ckTimer = 0, ckOn = true, ckSlots = [], ckPool = [], ckNext = 0, ckTurn = 0, ckVideo = false;
+  const imgOf = w => thumb(w) || '';
+
+  function slotFill(sl, w, animate) {
+    sl.btn.dataset.i = w ? w.i : '';
+    sl.w = w;
+    sl.btn.setAttribute('aria-label', w ? t('works.open', w.title, t('type.' + w.type)) : '');
+    const src = w && imgOf(w);
+    const el = src ? Object.assign(new Image(), { src, alt: '', decoding: 'async' })
+      : Object.assign(document.createElement('span'), { className: 'ck-ph', textContent: w ? t('type.' + w.type) : '' });
+    if (animate && !reduce) {
+      el.classList.add('k-in'); sl.btn.classList.remove('scan'); void sl.btn.offsetWidth; sl.btn.classList.add('scan');
+      const old = [...sl.btn.querySelectorAll('img,.ck-ph')];
+      sl.btn.appendChild(el);
+      setTimeout(() => old.forEach(o => o.remove()), 900);
+    } else { sl.btn.querySelectorAll('img,.ck-ph,video').forEach(o => o.remove()); sl.btn.appendChild(el); }
+  }
+  function setTag(text, i) {
+    tag.hidden = !text; tagT.textContent = text || '';
+    tag.onclick = i == null ? () => { const v = slotsEl.querySelector('video'); if (v) v.muted = !v.muted; } : () => window.AIC && AIC.open(i);
+  }
+  function ckTick() {
+    if (!ckOn || document.hidden || ckPool.length < 2) return;
+    // по кругу меняем окна; главное (0) — реже, если в нём играет видео
+    const order = ckVideo ? ckSlots.slice(1) : ckSlots;
+    if (!order.length) return;
+    const sl = order[ckTurn++ % order.length];
+    const busy = new Set(ckSlots.map(x => x.w && x.w.i));
+    let w = null;
+    for (let k = 0; k < ckPool.length; k++) { const c = ckPool[(ckNext + k) % ckPool.length]; if (!busy.has(c.i)) { w = c; ckNext = (ckNext + k + 1) % ckPool.length; break; } }
+    if (!w) return;
+    slotFill(sl, w, true);
+    if (sl === ckSlots[0] || ckVideo) setTag(`${w.title} · ${t('type.' + w.type)}`, w.i);
+  }
+
   function hero() {
-    const media = $('#mh-media'), wall = $('#mh-wall'), now = $('#mh-now');
     $('#mh-n').textContent = data.length ? data.length : '';
-    const reelSrc = C.REEL && C.REEL.src;
-    const vid = data.find(w => w.type === 'video' && w.src);
-    media.querySelectorAll(':scope > video, :scope > img').forEach(x => x.remove());
     const desk = !mq.matches;
-    // телефон: тизер → шоурил → первое видео; ПК: горизонтальный шоурил, иначе стена из работ
+    const reelSrc = C.REEL && C.REEL.src;
     const pick = desk ? (reel || (reelSrc ? { src: reelSrc, poster: C.REEL.poster } : null))
-      : teaser || (reelSrc ? { src: reelSrc, poster: C.REEL.poster } : vid ? { src: vid.src, poster: vid.poster } : null);
-    if (pick) {
-      wall.hidden = true;
-      if (slow() || reduce) {
-        // без автоплея: только кадр-обложка, видео откроется по тапу на плашку
-        if (pick.poster) { const im = new Image(); im.src = pick.poster; im.alt = ''; im.decoding = 'async'; im.fetchPriority = 'high'; media.prepend(im); }
-      } else {
-        const v = document.createElement('video');
-        v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true;
-        v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.preload = 'auto';
-        if (pick.poster) v.poster = pick.poster;
-        v.src = pick.src; v.setAttribute('aria-hidden', 'true');
-        media.prepend(v);
-      }
-      now.hidden = true;
-      if (vid && !desk && !teaser && !reelSrc) {
-        now.hidden = false;
-        $('#mh-now-t').textContent = `${vid.title} · ${t('type.video')}`;
-        now.onclick = () => window.AIC && AIC.open(vid.i);
-      }
-      return;
+      : teaser || (reelSrc ? { src: reelSrc, poster: C.REEL.poster } : null);
+    // окна: ПК — три, телефон — два
+    const n = desk ? 3 : 2;
+    slotsEl.innerHTML = '';
+    ckSlots = [];
+    for (let k = 0; k < n; k++) {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'ck-s ck-s' + k; btn.style.setProperty('--d', [1, .55, .75][k]);
+      slotsEl.appendChild(btn); ckSlots.push({ btn, w: null });
     }
-    // нет видео: живая стена из работ, две колонки едут навстречу
-    wall.hidden = false; now.hidden = true;
-    const tile = w => {
-      const s = thumb(w), r = Math.max(.6, Math.min(1.4, w.rn || .8));
-      return s ? `<span class="mh-t" style="--r:${r}"><img src="${esc(s)}" alt="" decoding="async"></span>`
-        : `<span class="mh-t ph" style="--r:${r}"><i>${esc(t('type.' + w.type))}</i></span>`;
-    };
-    const items = data.length ? data : [];
-    const n = desk ? (innerWidth >= 1200 ? 5 : 4) : 2;
-    let h = '';
-    for (let c = 0; c < n; c++) {
-      let list = items.filter((_, k) => k % n === c);
-      if (list.length < 3) list = items.slice(c).concat(items.slice(0, c)); // мало работ: колонка из всех
-      const tiles = list.map(tile).join('');
-      h += `<div class="mh-col"><div class="mh-run">${tiles}${tiles}</div></div>`; // дубль — для бесшовной петли
+    ckPool = data.filter(w => imgOf(w));
+    if (!ckPool.length) ckPool = data.slice();
+    ckVideo = false;
+    ckSlots.forEach((sl, k) => slotFill(sl, ckPool.length ? ckPool[k % ckPool.length] : null, false));
+    ckNext = n % Math.max(1, ckPool.length);
+    if (pick && !(slow() || reduce)) {
+      const v = document.createElement('video');
+      v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true;
+      v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.preload = 'auto';
+      if (pick.poster) v.poster = pick.poster;
+      v.src = pick.src;
+      const main = ckSlots[0];
+      main.btn.querySelectorAll('img,.ck-ph').forEach(o => o.remove());
+      main.btn.appendChild(v); main.btn.classList.add('vid'); main.w = null; main.btn.dataset.i = '';
+      main.btn.setAttribute('aria-label', t('m.reel'));
+      ckVideo = true;
+      setTag(t('m.reel'), null);
+    } else {
+      const w = ckSlots[0].w;
+      setTag(w ? `${w.title} · ${t('type.' + w.type)}` : '', w ? w.i : null);
     }
-    wall.innerHTML = h;
-    wall.style.setProperty('--cols', n);
+    clearInterval(ckTimer);
+    if (!reduce) ckTimer = setInterval(ckTick, 2400);
+  }
+  slotsEl.addEventListener('click', e => {
+    const b = e.target.closest('.ck-s'); if (!b || !window.AIC) return;
+    if (b.dataset.i !== '') AIC.open(+b.dataset.i);
+  });
+  // пауза, когда первый экран не виден
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { ckOn = es[0].isIntersecting; }).observe($('#mh-media'));
+  // ПК: окна чуть смещаются за курсором — глубина, как у предметов перед зелёным экраном
+  if (!reduce && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const st = $('#mh-media'); let raf = 0, mx = 0, my = 0;
+    st.addEventListener('pointermove', e => {
+      const r = st.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width - .5; my = (e.clientY - r.top) / r.height - .5;
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; st.style.setProperty('--mx', mx.toFixed(3)); st.style.setProperty('--my', my.toFixed(3)); });
+    });
+    st.addEventListener('pointerleave', () => { st.style.setProperty('--mx', 0); st.style.setProperty('--my', 0); });
   }
 
   // ---------- фильтры ----------

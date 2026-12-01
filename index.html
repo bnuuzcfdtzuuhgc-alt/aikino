@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
-<meta name="build" content="2026-12-01-r50-desktop">
+<meta name="theme-color" content="#F4F5F1">
+<meta name="build" content="2026-12-01-r51-chroma">
 <title>AI CRAFTS — ИИ-контент</title>
 <meta name="description" content="Видео, фото, карусели и флаеры с помощью ИИ. За дни.">
 <meta property="og:title" content="AI CRAFTS — ИИ-контент">
@@ -59,9 +59,9 @@
 <main id="top">
   <!-- ===== телефон: отдельная версия-«лента» (js/mfeed.js). На ПК скрыта ===== -->
   <section class="mx mh" id="mh" aria-labelledby="mh-h">
-    <div class="mh-media" id="mh-media">
-      <div class="mh-wall" id="mh-wall" aria-hidden="true"><div class="mh-col"></div><div class="mh-col"></div></div>
-      <button class="mh-now" id="mh-now" type="button" hidden><span class="mh-dot" aria-hidden="true"></span><span id="mh-now-t"></span></button>
+    <div class="mh-media ck" id="mh-media">
+      <div class="ck-slots" id="ck-slots"></div>
+      <button class="ck-tag" id="ck-tag" type="button" hidden><i aria-hidden="true"></i><b>KEY</b><span id="ck-tag-t"></span></button>
     </div>
     <div class="mh-txt">
       <h1 class="mh-h" id="mh-h" aria-label="ИИ КОНТЕНТ" data-i18n-attr="aria-label:hero.wm"><span id="mh-wm" aria-hidden="true">ИИ КОНТЕНТ</span></h1>
@@ -92,7 +92,7 @@
     <p class="mp-sum" data-i18n-html="proc.sum">Ваша часть — <b>пара сообщений</b>. Остальное делаем мы.</p>
   </section>
 
-  <section class="mx me" id="m-end" aria-labelledby="me-h">
+  <section class="mx me ck" id="m-end" aria-labelledby="me-h">
     <h2 id="me-h" data-i18n="m.endT">Есть задача?</h2>
     <p class="me-sub" data-i18n="m.endS">Напишите пару строк в Telegram. Отвечает человек, а не бот.</p>
     <a class="mbtn red" href="#" data-tg><span data-i18n="m.tg">Написать в Telegram</span></a>
