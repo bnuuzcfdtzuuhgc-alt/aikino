@@ -86,56 +86,22 @@
       const rows = r.ok ? await r.json() : [];
       if (!Array.isArray(rows) || !rows.length) return;
       const list = $('#sites-list');
-      // индекс проектов: крупный список; за курсором плывёт окно браузера со скриншотом, страница в нём листается
-      const pad2 = n => String(n).padStart(2, '0');
-      const pv = $('#sx-pv'), pvImg = $('#sx-pv-img'), pvHost = $('#sx-pv-host');
+      // стопка карточек: каждая прилипает чуть ниже предыдущей и накрывает её; скриншот листается сам
       rows.forEach((x, k) => {
         let href = '';
         try { const u = new URL(x.url); if (/^https?:$/.test(u.protocol)) href = u.href; } catch { /* не критично */ }
         let host = x.url || ''; try { host = new URL(x.url).host.replace(/^www\./, ''); } catch { /* не критично */ }
         let shotUrl = ''; try { const u = new URL(x.shot_url); if (/^https?:$/.test(u.protocol)) shotUrl = u.href; } catch { /* нет скриншота */ }
-        const li = document.createElement('li'); li.className = 'sx';
-        const a = document.createElement(href ? 'a' : 'div'); a.className = 'sx-row';
-        if (href) { a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; }
-        a.dataset.shot = shotUrl; a.dataset.host = host;
-        const n = document.createElement('span'); n.className = 'sx-n mono'; n.textContent = pad2(k + 1);
-        const tt = document.createElement('span'); tt.className = 'sx-t'; tt.textContent = x.title;
-        const d = document.createElement('span'); d.className = 'sx-d'; d.textContent = x.description || '';
-        const h = document.createElement('span'); h.className = 'sx-h mono'; h.textContent = host + (href ? ' ↗' : '');
-        a.append(n, tt, d, h);
-        if (shotUrl) {
-          // на телефоне скриншот прямо в строке
-          const m = document.createElement('span'); m.className = 'sx-m';
-          const im = document.createElement('img'); im.src = shotUrl; im.alt = x.title; im.loading = 'lazy'; im.decoding = 'async';
-          im.addEventListener('load', () => { if (im.naturalHeight / Math.max(1, im.naturalWidth) > 0.9) m.classList.add('long'); });
-          m.appendChild(im); a.appendChild(m);
-          const pre = new Image(); pre.src = shotUrl;
-        }
-        li.appendChild(a); list.appendChild(li);
+        const li = document.createElement('li'); li.className = 'sx'; li.style.setProperty('--k', k);
+        li.innerHTML = `<article class="sx-card"><header class="sx-head"><span class="sx-n">${p2(k + 1)}</span><h3 class="sx-t"></h3><p class="sx-d"></p>${href ? `<a class="btn sx-go" href="${esc(href)}" target="_blank" rel="noopener noreferrer"><span data-i18n="sites.go">${esc(t('sites.go'))}</span><span class="sr"> ${esc(host)}</span></a>` : ''}</header><div class="sx-win"><div class="sx-bar" aria-hidden="true"><i></i><i></i><i></i><span></span></div><div class="sx-scr">${shotUrl ? `<img src="${esc(shotUrl)}" alt="" loading="lazy" decoding="async">` : `<b class="sx-ph"></b>`}</div></div></article>`;
+        li.querySelector('.sx-t').textContent = x.title || host;
+        li.querySelector('.sx-d').textContent = x.description || '';
+        li.querySelector('.sx-bar span').textContent = host;
+        const ph = li.querySelector('.sx-ph'); if (ph) ph.textContent = host;
+        const im = li.querySelector('.sx-scr img');
+        if (im) im.addEventListener('load', () => { const r = im.naturalHeight / Math.max(1, im.naturalWidth); if (r > .75) li.classList.add('long'); li.style.setProperty('--sh', r.toFixed(3)); });
+        list.appendChild(li);
       });
-      if (pv && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-        let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, on = false, curShot = '';
-        const loop = () => {
-          cx += (tx - cx) * .14; cy += (ty - cy) * .14;
-          const rot = Math.max(-6, Math.min(6, (tx - cx) * .05));
-          pv.style.transform = `translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px) rotate(${rot.toFixed(2)}deg)`;
-          raf = on || Math.abs(tx - cx) + Math.abs(ty - cy) > .5 ? requestAnimationFrame(loop) : 0;
-        };
-        list.addEventListener('pointermove', e => {
-          const row = e.target.closest('.sx-row'); tx = innerWidth * .56 + (e.clientX - innerWidth * .5) * .12; ty = e.clientY;
-          const show = !!(row && row.dataset.shot);
-          if (show && row.dataset.shot !== curShot) {
-            curShot = row.dataset.shot;
-            pvImg.classList.remove('run'); pvImg.src = curShot; pvHost.textContent = row.dataset.host;
-            void pvImg.offsetWidth; pvImg.classList.add('run');
-          }
-          if (show !== on) { on = show; pv.classList.toggle('on', on); list.classList.toggle('hov', on); if (on && !raf) { cx = tx; cy = ty; } }
-          list.querySelectorAll('.sx-row.cur').forEach(r => r !== row && r.classList.remove('cur'));
-          if (row) row.classList.add('cur');
-          if (!raf) raf = requestAnimationFrame(loop);
-        });
-        list.addEventListener('pointerleave', () => { on = false; pv.classList.remove('on'); list.classList.remove('hov'); list.querySelectorAll('.sx-row.cur').forEach(r => r.classList.remove('cur')); });
-      }
       $('#sites').hidden = false; drumMeasure();
       document.querySelectorAll('[data-sites]').forEach(e => { e.hidden = false; });
     } catch { /* секция остаётся скрытой */ }
@@ -552,7 +518,7 @@
   addEventListener('scroll', () => { scrolled = scrollY > 480; root.classList.toggle('scrolled', scrollY > 160); syncBar(); }, { passive: true });
   if ('IntersectionObserver' in window) {
     const zio = new IntersectionObserver(es => es.forEach(en => { en.isIntersecting ? hideZones.add(en.target) : hideZones.delete(en.target); syncBar(); }));
-    [document.getElementById('contact'), document.querySelector('footer'), drum].forEach(el => { if (el) zio.observe(el); });
+    [document.getElementById('contact'), document.querySelector('footer'), drum, document.getElementById('stop')].forEach(el => { if (el) zio.observe(el); });
   }
   scrolled = scrollY > 480; root.classList.toggle('scrolled', scrollY > 160); syncBar();
 

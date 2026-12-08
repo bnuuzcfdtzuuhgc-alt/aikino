@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#121212">
-<meta name="build" content="2026-12-08-r56-drum-polish">
+<meta name="build" content="2026-12-08-r57-stop-sites">
 <title>AI CRAFTS — ИИ-контент</title>
 <meta name="description" content="Видео, фото, карусели и флаеры с помощью ИИ. За дни.">
 <meta property="og:title" content="AI CRAFTS — ИИ-контент">
@@ -110,7 +110,6 @@
         <p class="hint" data-i18n="sites.hint">Работают прямо сейчас.</p>
       </div>
       <ul class="sites" id="sites-list"></ul>
-      <div class="sx-pv" id="sx-pv" aria-hidden="true"><div class="sx-pv-bar"><i></i><i></i><i></i><span id="sx-pv-host"></span></div><div class="sx-pv-scr"><img id="sx-pv-img" alt=""></div></div>
     </div>
   </section>
 
@@ -134,17 +133,7 @@
 
   <section class="sec stop-sec" id="stop" aria-labelledby="stop-h">
     <div class="wrap stop-in">
-      <div class="stop-txt">
-        <h2 id="stop-h" data-i18n="stop.title">Остановите ленту</h2>
-        <p class="stop-lead" data-i18n-html="stop.lead">На один пост в ленте уходит меньше двух секунд. <b>Поймайте красный кадр.</b></p>
-        <dl class="stop-stats">
-          <div><dt data-i18n="stop.tries">Попыток</dt><dd id="st-tries">0</dd></div>
-          <div><dt data-i18n="stop.hits">Поймано</dt><dd id="st-hits">0</dd></div>
-          <div><dt data-i18n="stop.best">Рекорд</dt><dd id="st-best">—</dd></div>
-        </dl>
-        <p class="stop-msg" id="st-msg" aria-live="polite" data-i18n="stop.hint">Жмите «Стоп», когда увидите красный.</p>
-        <a class="btn stop-cta" id="st-cta" href="#contact" data-tg hidden><span data-i18n="stop.cta">Хочу такой кадр</span></a>
-      </div>
+      <h2 class="stop-h" id="stop-h"><span class="sr" data-i18n="stop.title">Остановите ленту</span><span class="sh" aria-hidden="true" data-i18n="stop.t1">Остановите</span><span class="sh" aria-hidden="true" data-i18n="stop.t2">ленту</span></h2>
       <div class="stop-stage">
         <div class="phone" id="st-phone">
           <div class="ph-scr">
@@ -155,6 +144,16 @@
         </div>
         <button class="stop-btn" id="st-btn" type="button"><span data-i18n="stop.btn">Стоп</span></button>
       </div>
+      <div class="stop-l">
+        <p class="stop-lead" data-i18n-html="stop.lead">На один пост в ленте уходит меньше двух секунд. <b>Поймайте красный кадр.</b></p>
+        <p class="stop-msg" id="st-msg" aria-live="polite" data-i18n="stop.hint">Жмите «Стоп», когда увидите красный.</p>
+        <a class="btn stop-cta" id="st-cta" href="#contact" data-tg hidden><span data-i18n="stop.cta">Хочу такой кадр</span></a>
+      </div>
+      <dl class="stop-stats">
+        <div><dt data-i18n="stop.tries">Попыток</dt><dd id="st-tries">0</dd></div>
+        <div><dt data-i18n="stop.hits">Поймано</dt><dd id="st-hits">0</dd></div>
+        <div><dt data-i18n="stop.best">Рекорд</dt><dd id="st-best">—</dd></div>
+      </dl>
     </div>
   </section>
 
