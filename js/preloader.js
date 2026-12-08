@@ -34,7 +34,7 @@
     setTimeout(fontsDone, 1500);    // шрифт не пришёл: показываем сайт с запасным
   } else fontsDone();
 
-  // быстрые слова: каждое ~80 мс, каждое четвёртое красное
+  // лого заполняется слева направо по мере загрузки, под ним мелькают слова
   let wi = 0, flash = 0;
   const words = () => (window.I18N && I18N.t('pre.words')) || FALLBACK;
   const next = () => {
@@ -47,7 +47,7 @@
   const close = () => {
     if (closed) return; closed = true;
     clearInterval(flash);
-    num.textContent = '100'; fill.style.transform = 'scaleX(1)';
+    num.textContent = '100'; fill.style.transform = 'scaleX(1)'; pre.style.setProperty('--p', 1);
     word.textContent = FINAL; word.classList.remove('r'); word.classList.add('fin');
     setTimeout(() => {
       pre.classList.add('done');
@@ -61,7 +61,7 @@
     // число идёт и за временем, и за реальной готовностью, но не обгоняет готовность
     const real = got.size / STEPS.length * 100, byTime = Math.min(100, dt / MIN * 100);
     shown = Math.max(shown, Math.min(real, byTime));
-    num.textContent = String(Math.round(shown)); fill.style.transform = 'scaleX(' + (shown / 100).toFixed(3) + ')';
+    num.textContent = String(Math.round(shown)); fill.style.transform = 'scaleX(' + (shown / 100).toFixed(3) + ')'; pre.style.setProperty('--p', (shown / 100).toFixed(3));
     if (got.size === STEPS.length && dt >= MIN) return close();
     if (dt >= MAX) return close();
     requestAnimationFrame(tick);
