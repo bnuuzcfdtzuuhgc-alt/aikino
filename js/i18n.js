@@ -441,7 +441,7 @@
 
   const detect = () => {
     try { const s = localStorage.getItem(STORE); if (s && DICT[s]) return s; } catch { /* не критично */ }
-    return /^(ru|uk|be|kk)/i.test(navigator.language || 'ru') ? 'ru' : 'en';
+    return 'en'; // по умолчанию английский; русский — по кнопке RU (выбор запоминается)
   };
 
   let lang = detect();

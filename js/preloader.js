@@ -9,8 +9,8 @@
   if (!pre) { root.classList.add('go'); return; }
   root.classList.add('pre-lock');
 
-  let lang = 'ru';
-  try { lang = localStorage.getItem('aic-lang') || (/^(ru|uk|be|kk)/i.test(navigator.language || 'ru') ? 'ru' : 'en'); } catch { /* не критично */ }
+  let lang = 'en';
+  try { lang = localStorage.getItem('aic-lang') || 'en'; } catch { /* не критично */ }
   // слова берём из переводов (i18n.js грузится позже, поэтому запасной список здесь же)
   const FALLBACK = lang === 'en'
     ? ['Video', 'Reels', 'Photo', 'Carousels', 'Flyers', 'Ideas', 'Script', 'Frame', 'Edit', 'Sound', 'Taste', 'Hook']
