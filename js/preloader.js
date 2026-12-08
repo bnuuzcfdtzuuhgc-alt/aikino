@@ -1,5 +1,5 @@
 // Загрузка: быстрые слова на белом листе. Ждём только то, без чего первый экран выглядит сломанным:
-// разметку, шрифты и первый кадр 3D-головы. Работы из базы и тяжёлые файлы догружаются уже на открытом сайте.
+// разметку и шрифты. Работы из базы и тяжёлые файлы догружаются уже на открытом сайте.
 (() => {
   const pre = document.getElementById('pre'), root = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -28,8 +28,8 @@
   const fontsDone = () => window.PRE.done('fonts');
   if (document.fonts && document.fonts.load) {
     Promise.all([
-      document.fonts.load('800 1em Onest', 'ИИ AI'),
-      document.fonts.load('400 1em Onest', 'Аа Aa')
+      document.fonts.load('900 1em "Fira Sans"', 'ИИ AI'),
+      document.fonts.load('400 1em "Fira Sans"', 'Аа Aa')
     ].map(p => p.catch(() => null))).then(fontsDone);
     setTimeout(fontsDone, 1500);    // шрифт не пришёл: показываем сайт с запасным
   } else fontsDone();

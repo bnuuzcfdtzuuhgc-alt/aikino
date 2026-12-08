@@ -52,25 +52,13 @@
     reelSec.hidden = false;
   };
   if (CONFIG.REEL.src) showReel(CONFIG.REEL.src, CONFIG.REEL.poster);
-  // анимации: только если пользователь не просил уменьшить движение
-  const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const motion = !reduce;
   const html = document.documentElement;
   if (motion) { html.classList.add('anim'); setTimeout(() => html.classList.add('go'), 10000); }
-  // главный экран: «Контент без …» — боль появляется и перечёркивается красным
-  const pain = $('#pain'), painW = $('#pain-w');
-  let pi = 0, pt = 0;
-  const painShow = () => {
-    const a = t('hero.pains'); painW.textContent = a[pi % a.length];
-    pain.classList.remove('x', 'in'); void pain.offsetWidth; pain.classList.add('in');
-    clearTimeout(pt);
-    pt = setTimeout(() => { pain.classList.add('x'); pt = setTimeout(() => { pi++; painShow(); }, 2000); }, 700);
-  };
-  const buildWordmark = () => {
-    pi = 0;
-    if (motion) painShow(); else { painW.textContent = t('hero.pains')[0]; pain.classList.add('in', 'x'); }
-  };
-  buildWordmark();
-  const fit = () => {}, swapSet = () => {};
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const p2 = n => String(n).padStart(2, '0');
+
 
   // подключение config.js и Supabase: работы из базы заменяют заглушки
   const SB = (C.SUPABASE_URL || '').replace(/\/$/, ''), SK = C.SUPABASE_ANON_KEY || '';
@@ -148,7 +136,7 @@
         });
         list.addEventListener('pointerleave', () => { on = false; pv.classList.remove('on'); list.classList.remove('hov'); list.querySelectorAll('.sx-row.cur').forEach(r => r.classList.remove('cur')); });
       }
-      $('#sites').hidden = false;
+      $('#sites').hidden = false; drumMeasure();
       document.querySelectorAll('[data-sites]').forEach(e => { e.hidden = false; });
     } catch { /* секция остаётся скрытой */ }
   }
@@ -173,100 +161,148 @@
   }
   setReel();
 
-  // works grid + filters
-  const list = $('#works-list'), filtersEl = $('#filters');
+  // ======================= работы: «барабан» =======================
+  // Кадры стоят вертикальной лентой. Прокрутка крутит ленту: кадр в центре экрана раскрывается
+  // до своей пропорции, за ним во всю ширину проступает название, соседи сжимаются и наклоняются.
+  const list = $('#works-list'), filtersEl = $('#filters'), drum = $('#drum'), stick = $('.drum-stick'), posEl = $('#drum-pos');
   let filter = 'all';
   const renderWorks = () => {
-    list.innerHTML = WORKS.map((w, i) => `<li data-type="${w.type}" style="--rn:${rn(w).toFixed(4)}"><button class="work" type="button" data-i="${i}" aria-label="${esc(t('works.open', wt(w), TYPES[w.type]))}"><span class="frame">${thumb(w)}</span><span class="cap"><span class="cap-n mono">${String(i + 1).padStart(2, '0')}</span><b>${esc(wt(w))}</b><span class="cap-t mono">${TYPES[w.type]}${hasCase(w) ? ` · ${t('case.badge')}` : ''}</span></span></button></li>`).join('');
+    list.innerHTML = WORKS.map((w, i) => {
+      const name = wt(w);
+      return `<li data-type="${w.type}" style="--rn:${rn(w).toFixed(4)}"><button class="work" type="button" data-i="${i}" aria-label="${esc(t('works.open', name, TYPES[w.type]))}"><span class="w-meta"><b>${esc(name)}</b><span>${TYPES[w.type]}${hasCase(w) ? ` · ${t('case.badge')}` : ''}</span><i>${p2(i + 1)}</i></span><span class="w-big" aria-hidden="true" style="--len:${Math.max(4, name.length)}">${esc(name)}</span><span class="frame">${thumb(w)}</span></button></li>`;
+    }).join('');
   };
   renderWorks();
   if (window.PRE) window.PRE.done('works');
-  // появление при прокрутке: кадры работ, заголовки и строки секций
-  if (motion && 'IntersectionObserver' in window) {
-    html.classList.add('rv');
-    const io = new IntersectionObserver(es => es.forEach(e => {
-      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-    }), { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
-    list.querySelectorAll('li').forEach(li => io.observe(li));
-    document.querySelectorAll('[data-rv], .fmt li, .step').forEach(el => io.observe(el));
-    // страховка: если что-то не попало в наблюдение, содержимое всё равно должно быть видно
-    setTimeout(() => html.classList.add('rv-all'), 9000);
-  }
+
   const counts = { all: WORKS.length }; WORKS.forEach(w => counts[w.type] = (counts[w.type] || 0) + 1);
   const FILTERS = ['all', 'video', 'photo', 'carousel', 'flyer'];
-  // «хлопушка» под главным экраном: форматы с реальным числом работ ведут сразу в отфильтрованную ленту
-  const slateF = $('#slate-f');
-  const renderSlate = () => {
-    if (!slateF) return;
-    slateF.innerHTML = FILTERS.filter(f => f !== 'all' && counts[f]).map(f => `<a href="#works" data-filter="${f}">${t('filter.' + f)}<sup>${counts[f]}</sup></a>`).join('');
-    $('#slate-n').textContent = String(WORKS.length).padStart(2, '0');
-  };
-  renderSlate();
-  if (slateF) slateF.addEventListener('click', e => { const a = e.target.closest('a[data-filter]'); if (a) setFilter(a.dataset.filter); });
   const renderFilters = () => {
-    filtersEl.innerHTML = FILTERS.filter(f => counts[f]).map(f => `<button type="button" data-f="${f}" aria-pressed="${f === filter}">${t('filter.' + f)}<span class="n">${counts[f]}</span></button>`).join('');
+    filtersEl.innerHTML = FILTERS.filter(f => counts[f]).map(f => `<button type="button" data-f="${f}" aria-pressed="${f === filter}">${t('filter.' + f)}<sup>${counts[f]}</sup></button>`).join('');
   };
   renderFilters();
   const countEl = $('#works-count');
-  function setFilter(f) {
+
+  // движок барабана
+  const drumMQ = matchMedia('(min-width:0px)'); // барабан везде, кроме «меньше движения»
+  let drumOn = false, items = [], STEP = 300, VH = 800, BASE = 120, W = 400, META = 34, dRaf = 0, lastPos = -1;
+  const drumOk = () => motion && drumMQ.matches;
+  function drumMeasure() {
+    items = [...list.children].filter(li => !li.hidden);
+    drumOn = drumOk() && items.length > 0;
+    drum.classList.toggle('on', drumOn);
+    if (!drumOn) { drum.style.removeProperty('height'); drum.style.removeProperty('margin-top'); items.forEach(li => li.removeAttribute('style') || li.style.setProperty('--rn', li.dataset.rn || '')); return; }
+    VH = stick.clientHeight || innerHeight;
+    const vw = stick.clientWidth || innerWidth, small = vw < 760;
+    W = small ? Math.min(vw * .74, 420) : Math.min(vw * .42, 620);
+    BASE = small ? VH * .14 : VH * .15;
+    META = small ? 30 : 36;
+    STEP = small ? VH * .28 : VH * .32;
+    items.forEach(li => {
+      const r = parseFloat(li.dataset.rn) || 1;
+      const fh = clamp(W / r, VH * .3, VH * (small ? .52 : .6));
+      li._fh = fh; li._fw = Math.min(W, fh * r); li._peak = fh + META + 16;
+    });
+    drum.style.height = (VH + (items.length - 1) * STEP) + 'px';
+    // пустоту над первым кадром прячем: барабан заезжает под заголовок секции
+    drum.style.marginTop = -Math.max(0, VH / 2 + META / 2 - items[0]._peak / 2 - 28) + 'px';
+    drumFrame();
+  }
+  function drumFrame() {
+    dRaf = 0;
+    if (!drumOn) return;
+    const n = items.length, top = drum.getBoundingClientRect().top;
+    const s = clamp(-top / STEP, 0, n - 1);
+    const hs = items.map((li, i) => { const d = i - s, f = Math.exp(-d * d * 1.7); li._f = f; li._d = d; return BASE + (li._peak - BASE) * f; });
+    const k = Math.min(n - 1, Math.floor(s)), fr = s - k;
+    let y = 0; const ys = hs.map(h => { const v = y; y += h; return v; });
+    const focus = ys[k] + hs[k] / 2 + (k < n - 1 ? fr * (hs[k] / 2 + hs[k + 1] / 2) : 0);
+    const shift = VH / 2 + META / 2 - focus;
+    items.forEach((li, i) => {
+      const yy = ys[i] + shift, h = hs[i], st = li.style;
+      const vis = yy < VH + 40 && yy + h > -40;
+      st.visibility = vis ? '' : 'hidden';
+      if (!vis) return;
+      const f = li._f, d = clamp(li._d, -2.5, 2.5);
+      const fw = W + (li._fw - W) * f;
+      st.transform = `translate3d(0,${yy.toFixed(1)}px,0)`;
+      st.height = h.toFixed(1) + 'px';
+      st.setProperty('--fw', fw.toFixed(1) + 'px');
+      st.setProperty('--d', d.toFixed(3));
+      st.setProperty('--f', f.toFixed(3));
+      li.classList.toggle('cur', f > .6);
+    });
+    const pos = Math.round(s);
+    if (pos !== lastPos) { lastPos = pos; posEl.textContent = `${p2(pos + 1)} / ${p2(n)}`; }
+  }
+  addEventListener('scroll', () => { if (drumOn && !dRaf) dRaf = requestAnimationFrame(drumFrame); }, { passive: true });
+  let rzT = 0;
+  addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(drumMeasure, 120); });
+  addEventListener('load', drumMeasure);
+  const goDrum = (k, beh) => {
+    if (!drumOn) return;
+    const y0 = drum.getBoundingClientRect().top + scrollY;
+    window.scrollTo({ top: y0 + k * STEP, behavior: beh || (reduce ? 'auto' : 'smooth') });
+  };
+  // фокус с клавиатуры: подкручиваем барабан к выбранному кадру
+  list.addEventListener('focusin', e => {
+    const li = e.target.closest('li'); if (!li || !drumOn) return;
+    const k = items.indexOf(li); if (k >= 0 && !li.classList.contains('cur')) goDrum(k, 'auto');
+  });
+  list.querySelectorAll('li').forEach(li => { li.dataset.rn = li.style.getPropertyValue('--rn'); });
+
+  // в барабане сначала 10 работ: дальше по кнопке, чтобы лента не превращалась в ловушку
+  const PAGE = 10; let shownN = PAGE;
+  const moreB = $('#works-more');
+  function setFilter(f, jump) {
+    if (f !== filter) shownN = PAGE;
     filter = f;
     filtersEl.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === f)));
-    list.querySelectorAll('li').forEach(li => { li.hidden = !(f === 'all' || li.dataset.type === f); });
-    list.scrollLeft = 0; railSync(); pinLayout();
-    countEl.textContent = t('works.count', f === 'all' ? WORKS.length : counts[f], f === 'all');
+    let k = 0;
+    list.querySelectorAll('li').forEach(li => { const m = f === 'all' || li.dataset.type === f; li.hidden = !(m && k < shownN); if (m) k++; });
+    const rest = k - shownN;
+    moreB.hidden = rest <= 0; if (rest > 0) moreB.textContent = t('works.more', rest);
+    countEl.textContent = f === 'all' ? WORKS.length : counts[f];
+    lastPos = -1; drumMeasure();
+    if (jump && drumOn && drum.getBoundingClientRect().top < 0) goDrum(0, 'auto');
   }
-  filtersEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setFilter(b.dataset.f); });
-  if ($('#fmt-list')) $('#fmt-list').addEventListener('click', e => { const a = e.target.closest('a[data-filter]'); if (a) setFilter(a.dataset.filter); });
-
-  // лента: стрелки, полоса прокрутки, перетаскивание мышью
-  const prevB = $('#rail-prev'), nextB = $('#rail-next'), bar = $('#rail-i');
-  const railSync = () => {
-    const max = list.scrollWidth - list.clientWidth, x = list.scrollLeft;
-    prevB.disabled = x < 4; nextB.disabled = x > max - 4;
-    const w = max > 0 ? list.clientWidth / list.scrollWidth : 1, bw = bar.parentElement.clientWidth;
-    bar.style.setProperty('--w', (w * 100) + '%');
-    bar.style.setProperty('--x', (max > 0 ? (x / max) * (bw - bw * w) : 0) + 'px');
-  };
-  list.addEventListener('scroll', railSync, { passive: true });
-  addEventListener('resize', railSync);
-  const railGo = d => {
-    const dist = d * Math.max(300, list.clientWidth * .7), beh = reduce ? 'auto' : 'smooth';
-    if (pinOn) window.scrollBy({ top: dist / PIN_K, behavior: beh }); else list.scrollBy({ left: dist, behavior: beh });
-  };
-  prevB.onclick = () => railGo(-1); nextB.onclick = () => railGo(1);
-  let dragX = null, dragL = 0, moved = false;
-  list.addEventListener('pointerdown', e => { if (pinOn || e.pointerType !== 'mouse' || e.button) return; dragX = e.clientX; dragL = list.scrollLeft; moved = false; });
-  addEventListener('pointermove', e => {
-    if (dragX == null) return;
-    const dx = e.clientX - dragX;
-    if (!moved && Math.abs(dx) > 6) { moved = true; list.classList.add('drag'); }
-    if (moved) list.scrollLeft = dragL - dx;
-  });
-  addEventListener('pointerup', () => { if (dragX == null) return; dragX = null; list.classList.remove('drag'); setTimeout(() => { moved = false; }, 0); });
-  list.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);
-  // режим «выставка» (ПК): вертикальная прокрутка двигает ленту вбок
-  const pinEl = $('#rail-pin'), stick = $('.rail-stick');
-  const pinMQ = matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)');
-  const PIN_K = 2; // сколько px ленты на 1 px прокрутки
-  let pinOn = false, pinMax = 0;
-  function pinSync() {
-    if (!pinOn) return;
-    const top = pinEl.getBoundingClientRect().top - (parseFloat(window.getComputedStyle(stick).top) || 0);
-    list.scrollLeft = Math.min(Math.max(-top * PIN_K, 0), pinMax);
-  }
-  function pinLayout() {
-    pinOn = motion && pinMQ.matches;
-    pinEl.classList.toggle('on', pinOn);
-    if (!pinOn) { pinEl.style.removeProperty('--pin-h'); return; }
-    pinMax = Math.max(0, list.scrollWidth - list.clientWidth);
-    pinEl.style.setProperty('--pin-h', (stick.offsetHeight + pinMax / PIN_K) + 'px');
-    pinSync();
-  }
-  addEventListener('scroll', pinSync, { passive: true });
-  addEventListener('resize', pinLayout);
-  addEventListener('load', pinLayout);
-  pinMQ.addEventListener('change', pinLayout);
+  filtersEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setFilter(b.dataset.f, true); });
+  moreB.addEventListener('click', () => { const k0 = items.length; shownN += PAGE; setFilter(filter); goDrum(k0, 'auto'); const li = items[k0]; if (li) li.querySelector('.work').focus({ preventScroll: true }); });
   setFilter('all');
+
+  // ======================= первый экран: стопка кадров =======================
+  const stackEl = $('#stack'), cardsEl = $('#stack-cards'), stN = $('#stack-n'), stT = $('#stack-t'), stK = $('#stack-k');
+  let sIdx = 0, sTimer = 0, sPool = [];
+  const renderStack = () => {
+    const withImg = WORKS.map((w, i) => i).filter(i => thumbSrc(WORKS[i]));
+    sPool = (withImg.length >= 3 ? withImg : WORKS.map((w, i) => i)).slice(0, 9);
+    cardsEl.innerHTML = sPool.map((i, k) => `<button class="sc" type="button" data-i="${i}" data-k="${k}" tabindex="-1" aria-hidden="true">${thumb(WORKS[i])}</button>`).join('');
+    sIdx = Math.min(sIdx, sPool.length - 1); stackPaint();
+  };
+  const stackPaint = () => {
+    const n = sPool.length;
+    [...cardsEl.children].forEach((c, k) => {
+      let p = k - sIdx; if (p > n / 2) p -= n; if (p < -n / 2) p += n;
+      const a = Math.abs(p);
+      c.style.setProperty('--p', p); c.style.setProperty('--a', a);
+      c.style.zIndex = String(20 - a);
+      c.classList.toggle('far', a > 2);
+      const on = p === 0;
+      c.tabIndex = on ? 0 : -1; c.setAttribute('aria-hidden', String(!on));
+      if (on) c.setAttribute('aria-label', t('works.open', wt(WORKS[sPool[k]]), TYPES[WORKS[sPool[k]].type])); else c.removeAttribute('aria-label');
+    });
+    const w = WORKS[sPool[sIdx]]; if (!w) return;
+    stN.textContent = p2(sPool[sIdx] + 1); stT.textContent = wt(w); stK.textContent = TYPES[w.type];
+  };
+  const stackGo = d => { sIdx = (sIdx + d + sPool.length) % sPool.length; stackPaint(); };
+  const stackAuto = () => {}; // кадры меняются только по стрелке или нажатию
+  cardsEl.addEventListener('click', e => {
+    const c = e.target.closest('.sc'); if (!c) return;
+    const k = +c.dataset.k;
+    if (k === sIdx) open(+c.dataset.i, null); else { sIdx = k; stackPaint(); stackAuto(); }
+  });
+  $('#stack-next').onclick = () => { stackGo(1); stackAuto(); };
+  renderStack(); stackAuto();
 
   // lightbox
   const lb = $('#lb'), stage = $('#lb-stage'), root = document.documentElement;
@@ -438,63 +474,15 @@
   document.addEventListener('wheel', stopBg, { passive: false });
   document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.hdr')) setMenu(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); mb.focus(); } });
-  // «Как работаем»: красная линия заполняется по мере прокрутки, пройденные шаги загораются
-  const stepsEl = $('#steps');
-  if (stepsEl) {
-    const stepLis = [...stepsEl.children]; let sRaf = 0;
-    const sUpd = () => {
-      sRaf = 0;
-      const r = stepsEl.getBoundingClientRect(), vh = innerHeight;
-      const p = Math.min(1, Math.max(0, (vh * 0.75 - r.top) / Math.max(1, r.height * 0.9)));
-      stepsEl.style.setProperty('--pp', p.toFixed(3));
-      stepLis.forEach((li, k) => li.classList.toggle('on', p >= (k + 0.15) / stepLis.length));
-    };
-    addEventListener('scroll', () => { if (!sRaf) sRaf = requestAnimationFrame(sUpd); }, { passive: true });
-    addEventListener('resize', sUpd); sUpd();
-  }
-  // телефон: полоска и счётчик под лентой работ
-  const wl = $('#works-list'), wsBar = $('#works-ws'), wsN = $('#works-wn');
-  if (wl && wsBar) {
-    const wsUpd = () => {
-      const max = wl.scrollWidth - wl.clientWidth, items = [...wl.children].filter(li => !li.hidden && li.offsetParent !== null);
-      const p = max > 0 ? wl.scrollLeft / max : 1, n = items.length || 1;
-      wsBar.style.setProperty('--ws', Math.max(1 / n, p).toFixed(3));
-      wsN.textContent = `${Math.min(n, Math.round(p * (n - 1)) + 1)} / ${n}`;
-    };
-    wl.addEventListener('scroll', wsUpd, { passive: true }); addEventListener('resize', wsUpd);
-    if ('MutationObserver' in window) new MutationObserver(wsUpd).observe(wl, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'style'] });
-    wsUpd();
-  }
-  // листы-секции: светлый и серый фон чередуются среди видимых секций
-  // секции в порядке показа (на телефоне порядок свой, задан в CSS): чередование фона и номера в ярлыках
-  const shade = () => {
-    const secs = [...document.querySelectorAll('main > section.sec')].filter(sc => !sc.hidden && getComputedStyle(sc).display !== 'none')
-      .map((sc, i) => ({ sc, o: (parseInt(getComputedStyle(sc).order, 10) || 0) * 100 + i })).sort((a, b) => a.o - b.o).map(x => x.sc);
-    let k = 0, n = 0;
-    secs.forEach(sc => {
-      const num = sc.querySelector('.sec-n'); if (num) num.dataset.n = String(++n).padStart(2, '0');
-      if (!sc.classList.contains('gsec')) sc.classList.toggle('alt', k++ % 2 === 0);
-    });
-  };
-  shade();
-  matchMedia('(max-width:767px)').addEventListener('change', shade);
-  if ('MutationObserver' in window) document.querySelectorAll('main > section').forEach(sc => new MutationObserver(shade).observe(sc, { attributes: true, attributeFilter: ['hidden'] }));
-  // шапка-капсула: чёрная плашка скользит под активный раздел
-  const nav = $('.nav'), ind = $('.nav-ind');
-  const moveInd = () => {
-    const cur = nav && nav.querySelector('a[aria-current="true"]:not([hidden])');
-    if (!cur || !ind) { if (nav) nav.classList.remove('has'); return; }
-    ind.style.setProperty('--ix', cur.offsetLeft + 'px'); ind.style.setProperty('--iw', cur.offsetWidth + 'px');
-    nav.classList.add('has');
-  };
+
+  // активный раздел в шапке
   if ('IntersectionObserver' in window) {
     const links = [...document.querySelectorAll('.nav a')];
     const io = new IntersectionObserver(es => es.forEach(en => {
-      if (en.isIntersecting) { links.forEach(a => a.setAttribute('aria-current', String(a.getAttribute('href') === '#' + en.target.id))); moveInd(); }
+      if (en.isIntersecting) links.forEach(a => a.setAttribute('aria-current', String(a.getAttribute('href') === '#' + en.target.id)));
     }), { rootMargin: '-45% 0px -50% 0px' });
-    ['top', 'm-works', 'sites', 'm-proc', 'm-end'].forEach(id => { const s = document.getElementById(id); if (s) io.observe(s); });
+    ['top', 'works', 'sites', 'process', 'stop', 'contact'].forEach(id => { const s = document.getElementById(id); if (s) io.observe(s); });
   }
-  addEventListener('resize', moveInd);
   // полоса прогресса и прячущаяся при прокрутке вниз шапка
   const hdr = $('.hdr');
   let lastY = scrollY, hRaf = 0;
@@ -558,12 +546,13 @@
     const on = scrolled && !hideZones.size;
     tgbar.classList.toggle('on', on);
     root.classList.toggle('tg-on', on);
+    root.classList.toggle('zone', hideZones.size > 0);
     tgLink.tabIndex = on ? 0 : -1;
   };
   addEventListener('scroll', () => { scrolled = scrollY > 480; root.classList.toggle('scrolled', scrollY > 160); syncBar(); }, { passive: true });
   if ('IntersectionObserver' in window) {
     const zio = new IntersectionObserver(es => es.forEach(en => { en.isIntersecting ? hideZones.add(en.target) : hideZones.delete(en.target); syncBar(); }));
-    [document.getElementById('contact'), document.querySelector('footer')].forEach(el => { if (el) zio.observe(el); });
+    [document.getElementById('contact'), document.querySelector('footer'), drum].forEach(el => { if (el) zio.observe(el); });
   }
   scrolled = scrollY > 480; root.classList.toggle('scrolled', scrollY > 160); syncBar();
 
@@ -664,14 +653,12 @@
   if (!links.children.length) links.remove();
   // смена языка: обновляем всё, что строится скриптом
   I18N.onChange(() => {
-    buildWordmark(); fit(); swapSet(); renderSlate();
     renderWorks();
-    list.querySelectorAll('li').forEach(li => li.classList.add('in'));
+    list.querySelectorAll('li').forEach(li => { li.dataset.rn = li.style.getPropertyValue('--rn'); });
     renderFilters(); setFilter(filter);
+    renderStack();
     setMenu(!menu.hidden);
-    document.querySelectorAll('[data-frame]').forEach(p => { p.textContent = t('proc.frame', p.dataset.frame); });
     if (greeted && !cchips.hidden) renderChips();
     if (tip.classList.contains('on')) tip.textContent = t('chat.tips')[tipIdx % 3];
   });
-  document.querySelectorAll('[data-frame]').forEach(p => { p.textContent = t('proc.frame', p.dataset.frame); });
 })();

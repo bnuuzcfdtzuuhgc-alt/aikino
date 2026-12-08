@@ -2,7 +2,7 @@
 // Подключается в <head> без defer, чтобы страница сразу рисовалась в нужной теме.
 (() => {
   const KEY = 'aic-theme', root = document.documentElement;
-  const COLORS = { light: '#F4F5F1', dark: '#0F110F' };
+  const COLORS = { light: '#E4E4E1', dark: '#121212' };
   let theme = 'dark';
   try { if (localStorage.getItem(KEY) === 'light') theme = 'light'; } catch { /* не критично */ }
   const paint = () => {
